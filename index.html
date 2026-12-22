@@ -12,9 +12,7 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    .tab-pill {
-      transition: all 0.15s ease;
-    }
+    .tab-pill { transition: all 0.15s ease; }
     .tab-pill.active {
       background-color: #0c4a6e;
       color: #ffffff;
@@ -42,30 +40,18 @@
       bottom: 0;
       border-radius: 2px;
     }
-    .badge-PRIME {
-      background-color: #dcfce7;
-      color: #166534;
-    }
-    .badge-FAIR {
-      background-color: #fef9c3;
-      color: #854d0e;
-    }
-    .badge-ROUGH {
-      background-color: #fee2e2;
-      color: #991b1b;
-    }
-    .win-box-PRIME {
-      background-color: #f0fdf4;
-      border-left: 4px solid #16a34a;
-    }
-    .win-box-FAIR {
-      background-color: #fefce8;
-      border-left: 4px solid #ca8a04;
-    }
-    .win-box-ROUGH {
-      background-color: #fef2f2;
-      border-left: 4px solid #dc2626;
-    }
+    /* 5-Tier Badges & Window Boxes */
+    .badge-EXCELLENT { background-color: #bbf7d0; color: #14532d; }
+    .badge-GOOD      { background-color: #dcfce7; color: #166534; }
+    .badge-FISHABLE  { background-color: #fef9c3; color: #854d0e; }
+    .badge-DIFFICULT { background-color: #ffedd5; color: #9a3412; }
+    .badge-DONTGO    { background-color: #fee2e2; color: #991b1b; }
+
+    .win-box-EXCELLENT { background-color: #f0fdf4; border-left: 4px solid #15803d; }
+    .win-box-GOOD      { background-color: #f0fdf4; border-left: 4px solid #22c55e; }
+    .win-box-FISHABLE  { background-color: #fefce8; border-left: 4px solid #ca8a04; }
+    .win-box-DIFFICULT { background-color: #fff7ed; border-left: 4px solid #ea580c; }
+    .win-box-DONTGO    { background-color: #fef2f2; border-left: 4px solid #dc2626; }
   </style>
 </head>
 <body class="p-3 sm:p-6">
@@ -76,12 +62,12 @@
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight">NorCal Surf Crabbing &amp; Fishing Forecast</h1>
         <p class="text-sky-100 text-xs sm:text-sm mt-1">
-          4-hour low slack tide windows (±2 hrs) • Swell height, wave energy (kJ) &amp; wind speed
+          4-hour low slack tide windows (±2 hrs) • 6-factor weighted score (0–100)
         </p>
       </div>
       <div class="flex items-center gap-2">
         <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-3 py-1.5 rounded-full">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
           Loading live data…
         </span>
       </div>
@@ -121,7 +107,19 @@
         <div id="bestWindowTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">—</div>
         <div id="bestWindowDesc" class="text-xs sm:text-sm text-slate-600 mt-0.5">—</div>
       </div>
-      <span id="bestWindowBadge" class="inline-flex self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full badge-PRIME">PRIME WINDOW</span>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <span id="bestWindowScore" class="text-sm font-black text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">—/100</span>
+        <span id="bestWindowBadge" class="inline-flex text-xs font-bold px-3 py-1 rounded-full badge-GOOD">—</span>
+      </div>
+    </div>
+
+    <!-- 5-Tier Score Legend -->
+    <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 px-1">
+      <span class="badge-EXCELLENT px-2.5 py-0.5 rounded-full">90–100 Excellent</span>
+      <span class="badge-GOOD px-2.5 py-0.5 rounded-full">75–89 Good</span>
+      <span class="badge-FISHABLE px-2.5 py-0.5 rounded-full">60–74 Fishable</span>
+      <span class="badge-DIFFICULT px-2.5 py-0.5 rounded-full">40–59 Difficult</span>
+      <span class="badge-DONTGO px-2.5 py-0.5 rounded-full">0–39 Don't go</span>
     </div>
 
     <!-- VIEW 1: DAILY CHART -->
@@ -133,13 +131,8 @@
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900">24-Hour Tide, Swell, Wave Energy &amp; Wind</h2>
-            <p class="text-xs text-slate-500">Shaded bands highlight 4-hour low slack windows (±2 hrs around low tide). Hover or tap any hour for details.</p>
-          </div>
-          <div class="flex items-center gap-3 text-[11px] font-medium text-slate-600">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-200 border border-emerald-500"></span>Prime</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-200 border border-amber-500"></span>Fair</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-red-200 border border-red-500"></span>Rough</span>
+            <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
+            <p class="text-xs text-slate-500">Shaded bands highlight 4-hour low slack windows (±2 hrs around low tide). Hover or tap any hour for the full breakdown.</p>
           </div>
         </div>
 
@@ -148,9 +141,9 @@
         </div>
 
         <div>
-          <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Energy (kJ) &amp; Swell Height (ft)</div>
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Power (kW/m) &amp; Swell Height / Period</div>
           <div class="relative h-36 sm:h-40 w-full">
-            <canvas id="energyChart"></canvas>
+            <canvas id="powerChart"></canvas>
           </div>
         </div>
 
@@ -164,7 +157,7 @@
       <!-- Filtered 4-Hour Low Slack Table -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
         <h3 class="text-base font-bold text-slate-900">4-Hour Low Slack Tide Windows (±2 hrs)</h3>
-        <p class="text-xs text-slate-500 mb-4">Showing matching AM &amp; PM low-tide windows across the next 7 days.</p>
+        <p class="text-xs text-slate-500 mb-4">Showing matching AM &amp; PM low-tide windows across the next 7 days. Click any row to jump to its 24-hour chart.</p>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -172,9 +165,9 @@
               <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
                 <th class="py-2.5 pr-3">Day &amp; Low Tide</th>
                 <th class="py-2.5 px-3">Window (±2 hrs)</th>
-                <th class="py-2.5 px-3">Swell &amp; Energy</th>
-                <th class="py-2.5 px-3">Wind Speed</th>
-                <th class="py-2.5 px-3">Rating</th>
+                <th class="py-2.5 px-3">Swell &amp; Power</th>
+                <th class="py-2.5 px-3">Wind</th>
+                <th class="py-2.5 px-3">Score &amp; Rating</th>
                 <th class="py-2.5 pl-3">Recommendation</th>
               </tr>
             </thead>
@@ -199,54 +192,63 @@
       </div>
     </div>
 
-    <!-- Collapsible Off-Window Gear Tips -->
+    <!-- Score Weights & Gear Tips -->
     <details class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs group">
       <summary class="cursor-pointer font-semibold text-sm text-slate-800 flex items-center justify-between list-none">
-        <span>Other Fishable Windows &amp; Off-Schedule Gear Tips</span>
-        <span class="text-xs text-sky-700 font-medium group-open:hidden">Show tips +</span>
-        <span class="text-xs text-sky-700 font-medium hidden group-open:inline">Hide tips −</span>
+        <span>How the 0–100 Score Is Calculated &amp; Gear Tips</span>
+        <span class="text-xs text-sky-700 font-medium group-open:hidden">Show details +</span>
+        <span class="text-xs text-sky-700 font-medium hidden group-open:inline">Hide details −</span>
       </summary>
-      <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600">
-        <div class="bg-slate-50 rounded-lg p-3">
-          <div class="font-bold text-slate-800 mb-1">Moving / Incoming Tide</div>
-          Current picks up outside the ±2 hr low slack window. Step up to heavier <strong>6–8 oz weighted snares</strong> and keep a tight line so your gear holds bottom.
+      <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600">
+        <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
+          <div class="font-bold text-slate-800">6-Factor Weighted Score</div>
+          <div>• <strong>Combined wave power (30%):</strong> Standard flux formula (0.49 × H<sub>m</sub>² × T in kW/m)</div>
+          <div>• <strong>Breaking wave height (25%):</strong> Lower surf scores higher</div>
+          <div>• <strong>Swell direction (15%):</strong> Cross/angled swells vs. beach facing direction</div>
+          <div>• <strong>Swell period (10%):</strong> Moderate periods (8–11s) vs. heavy surge (14s+)</div>
+          <div>• <strong>Wind conditions (10%):</strong> Speed + offshore (E/ENE) vs. onshore (W/NW)</div>
+          <div>• <strong>Tide movement (10%):</strong> Closest to low slack scores highest</div>
         </div>
-        <div class="bg-slate-50 rounded-lg p-3">
-          <div class="font-bold text-slate-800 mb-1">Higher Wave Energy (400–900 kJ)</div>
-          Expect stronger surge and more false bites on your rod tip. Use a taller rod spike and shorten soak times to 5–7 minutes.
-        </div>
-        <div class="bg-slate-50 rounded-lg p-3">
-          <div class="font-bold text-slate-800 mb-1">After Work / Low Light</div>
-          If you can only hit the beach after 4 PM, pack a reliable headlamp, check the wind strip above, and watch incoming sets closely.
+        <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
+          <div class="font-bold text-slate-800">Gear Tips by Score</div>
+          <div>• <strong>75–100 (Excellent / Good):</strong> Light weights (3–4 oz snares / 1–2 oz perch) cast cleanly and hold bottom easily.</div>
+          <div>• <strong>60–74 (Fishable):</strong> Expect moderate surge or breeze. Step up to 4–6 oz weights and keep a tighter line.</div>
+          <div>• <strong>40–59 (Difficult):</strong> Use 6–8 oz weighted snares, taller rod spikes, and shorter soak times.</div>
+          <div>• <strong>0–39 (Don't go):</strong> High surge, big swell, or strong wind. Check a sheltered spot or wait for the next window.</div>
         </div>
       </div>
     </details>
 
     <footer class="text-center text-[11px] text-slate-400 pb-4">
-      Data sources: NOAA Tides &amp; Currents API • Open-Meteo Marine &amp; Weather API. Always check beach safety and current California Department of Fish &amp; Wildlife regulations.
+      Data sources: NOAA Tides &amp; Currents API • Open-Meteo Marine &amp; Weather API. Always verify beach safety and current California Department of Fish &amp; Wildlife regulations.
     </footer>
 
   </div>
 
   <script>
+    // Each location includes its approximate exposed beach facing direction (degrees Waves come FROM directly onshore)
     const LOCATIONS = [
-      { id: 'crescent', name: 'Crescent City', station: '9419750', lat: 41.7456, lon: -124.1836 },
-      { id: 'humboldt', name: 'Humboldt / Eureka', station: '9418767', lat: 40.7667, lon: -124.2167 },
-      { id: 'fortbragg', name: 'Fort Bragg', station: '9416841', lat: 38.9133, lon: -123.7083 },
-      { id: 'bodega', name: 'Bodega Bay', station: '9415020', lat: 37.9961, lon: -122.9769 },
-      { id: 'sf', name: 'San Francisco / Ocean Beach', station: '9414290', lat: 37.7599, lon: -122.5107 },
-      { id: 'hmb', name: 'Half Moon Bay', station: '9414131', lat: 37.4981, lon: -122.4942 }
+      { id: 'crescent',  name: 'Crescent City',                station: '9419750', lat: 41.7456, lon: -124.1836, facingDeg: 270 },
+      { id: 'humboldt',  name: 'Humboldt / Eureka',            station: '9418767', lat: 40.7667, lon: -124.2167, facingDeg: 290 },
+      { id: 'fortbragg', name: 'Fort Bragg',                   station: '9416841', lat: 38.9133, lon: -123.7083, facingDeg: 280 },
+      { id: 'bodega',    name: 'Bodega Bay',                   station: '9415020', lat: 37.9961, lon: -122.9769, facingDeg: 265 },
+      { id: 'sf',        name: 'San Francisco / Ocean Beach',  station: '9414290', lat: 37.7599, lon: -122.5107, facingDeg: 270 },
+      { id: 'hmb',       name: 'Half Moon Bay',                station: '9414131', lat: 37.4981, lon: -122.4942, facingDeg: 255 }
     ];
 
-    let currentLoc = LOCATIONS[4]; // Default: San Francisco / Ocean Beach
+    let currentLoc = LOCATIONS[4];
     let currentFilter = 'all';
     let currentView = 'chart';
     let selectedDayIdx = 0;
     let forecastDays = [];
     let tideChartInstance = null;
-    let energyChartInstance = null;
+    let powerChartInstance = null;
 
     // Helpers
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
     function formatDateYMD(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -271,37 +273,112 @@
       return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
     }
 
-    function calcWaveEnergyKJ(heightFt, periodSec) {
-      const hMeters = heightFt * 0.3048;
-      const e = 1025 * 9.81 * (hMeters * hMeters) * periodSec / 16;
-      return Math.round(e * 0.14);
-    }
-
-    function rateConditions(energyKJ, windMph, swellFt) {
-      if (energyKJ > 900 || windMph > 18 || swellFt > 6.0) {
-        return {
-          rating: 'ROUGH',
-          tip: 'Heavy wave energy or strong wind. Tough holding bottom; use caution on the beach.'
-        };
-      }
-      if (energyKJ >= 300 || windMph >= 10 || swellFt >= 4.0) {
-        return {
-          rating: 'FAIR',
-          tip: 'Fishable, but surge/breeze is up. Use heavier weights (4–6 oz) and a taller rod spike.'
-        };
-      }
-      return {
-        rating: 'PRIME',
-        tip: 'Calm wave energy & light wind. Ideal 4-hour window to cast snares far and soak bait.'
-      };
-    }
-
     function degToCompass(deg) {
       const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
       return dirs[Math.round(deg / 22.5) % 16];
     }
 
-    // Realistic fallback if APIs fail or are blocked
+    function angleDiff(a, b) {
+      const diff = Math.abs(a - b) % 360;
+      return diff > 180 ? 360 - diff : diff;
+    }
+
+    // Standard deep-water wave energy flux / power (kW/m): P ≈ 0.49 * H_m² * T
+    function calcWavePowerKW(heightFt, periodSec) {
+      const hMeters = heightFt * 0.3048;
+      return Math.round(0.49 * (hMeters * hMeters) * periodSec);
+    }
+
+    // 6-Factor Weighted Fishability Score (0–100)
+    function scoreConditions({ powerKW, swellFt, swellDeg, periodSec, windMph, windDeg, hoursFromLow, facingDeg }) {
+      // 1. Combined Wave Power (30%): 0 kW/m = 100, ~120 kW/m = 0
+      const powerScore = clamp(100 - (powerKW / 120) * 100, 0, 100);
+
+      // 2. Breaking Wave Height (25%): <= 2 ft = 100, >= 9 ft = 0
+      const heightScore = clamp(100 - ((swellFt - 2.0) / 7.0) * 100, 0, 100);
+
+      // 3. Swell Direction (15%): Direct onshore (0° diff) = 20, cross/angled (90°+) = 100
+      const sDiff = angleDiff(swellDeg, facingDeg);
+      const swellDirScore = clamp(20 + (Math.min(sDiff, 100) / 100) * 80, 20, 100);
+
+      // 4. Swell Period (10%): <= 9s = 100, >= 18s = 15 (long groundswell creates heavy surge)
+      const periodScore = clamp(100 - ((periodSec - 9) / 9) * 85, 15, 100);
+
+      // 5. Wind Conditions (10%): speed + direction (offshore = bonus)
+      const wDiff = angleDiff(windDeg, facingDeg); // ~180° is offshore, ~0° is onshore
+      const baseWindSpeedScore = clamp(100 - (windMph / 24) * 100, 0, 100);
+      const windDirBonus = wDiff >= 120 ? 15 : wDiff <= 50 ? -15 : 0;
+      const windScore = clamp(baseWindSpeedScore + windDirBonus, 0, 100);
+
+      // 6. Tide Movement (10%): 0 hrs from low slack = 100, 3+ hrs away = 25
+      const tideScore = clamp(100 - (Math.min(hoursFromLow, 3) / 3) * 75, 25, 100);
+
+      const total = Math.round(
+        powerScore    * 0.30 +
+        heightScore   * 0.25 +
+        swellDirScore * 0.15 +
+        periodScore   * 0.10 +
+        windScore     * 0.10 +
+        tideScore     * 0.10
+      );
+
+      return classifyScore(total);
+    }
+
+    function classifyScore(score) {
+      if (score >= 90) {
+        return { score, key: 'EXCELLENT', label: 'Excellent', colorHex: '#15803d', bgBand: 'rgba(21, 128, 61, 0.18)', tip: 'Prime surf conditions. Calm power, light wind, ideal casting and soaking.' };
+      }
+      if (score >= 75) {
+        return { score, key: 'GOOD', label: 'Good', colorHex: '#22c55e', bgBand: 'rgba(34, 197, 94, 0.16)', tip: 'Great window. Standard 3–4 oz snares or light surf rigs hold bottom easily.' };
+      }
+      if (score >= 60) {
+        return { score, key: 'FISHABLE', label: 'Fishable', colorHex: '#ca8a04', bgBand: 'rgba(234, 179, 8, 0.18)', tip: 'Moderate surge or breeze. Use heavier 4–6 oz weights and expect some line drift.' };
+      }
+      if (score >= 40) {
+        return { score, key: 'DIFFICULT', label: 'Difficult', colorHex: '#ea580c', bgBand: 'rgba(234, 88, 12, 0.16)', tip: 'Strong surge/wind. Use 6–8 oz weights, tall rod spikes, and watch sets closely.' };
+      }
+      return { score, key: 'DONTGO', label: "Don't go", colorHex: '#dc2626', bgBand: 'rgba(220, 38, 38, 0.16)', tip: 'Hazardous wave power or strong wind. Skip this window or check a sheltered bay.' };
+    }
+
+    function buildWindowObj(dateObj, peakHour, peakHeight, loc, hourly) {
+      const startH = Math.max(0, peakHour - 2);
+      const endH = Math.min(24, peakHour + 2);
+      const idx = Math.min(23, Math.max(0, Math.round(peakHour)));
+
+      const swellFt = hourly.swell[idx];
+      const periodSec = hourly.period[idx];
+      const swellDeg = hourly.swellDeg[idx];
+      const powerKW = hourly.powerKW[idx];
+      const windMph = hourly.wind[idx];
+      const windDeg = hourly.windDeg[idx];
+
+      const assessment = scoreConditions({
+        powerKW, swellFt, swellDeg, periodSec, windMph, windDeg,
+        hoursFromLow: 0,
+        facingDeg: loc.facingDeg
+      });
+
+      return {
+        dateLabel: dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        isWeekend: dateObj.getDay() === 0 || dateObj.getDay() === 6,
+        isAM: peakHour < 12,
+        isAfterWork: endH >= 16,
+        peakHour, peakHeight, startH, endH,
+        windowText: `${formatTime12(startH)} – ${formatTime12(endH)}`,
+        peakText: `${peakHeight.toFixed(1)} ft @ ${formatTime12(peakHour)}`,
+        swellFt, periodSec, swellDir: degToCompass(swellDeg),
+        powerKW,
+        windMph, windDir: degToCompass(windDeg),
+        score: assessment.score,
+        key: assessment.key,
+        label: assessment.label,
+        colorHex: assessment.colorHex,
+        bgBand: assessment.bgBand,
+        tip: assessment.tip
+      };
+    }
+
     function buildFallbackData(loc) {
       const days = [];
       const today = new Date();
@@ -316,82 +393,49 @@
         const low2Hour = (18.2 + shift) % 24;
         const high1Hour = (low1Hour + 6.2) % 24;
 
-        const hourlyTide = [];
-        const hourlySwell = [];
-        const hourlyPeriod = [];
-        const hourlyEnergy = [];
-        const hourlyWind = [];
-        const hourlyWindDir = [];
-
-        const baseSwell = 2.8 + ((i * 1.1 + loc.name.length * 0.3) % 3.8);
-        const baseWind = 6 + ((i * 3 + loc.station.charCodeAt(6)) % 14);
+        const hourlyTide = [], swell = [], period = [], swellDeg = [], powerKW = [], wind = [], windDeg = [], scores = [];
+        const baseSwell = 2.6 + ((i * 1.15 + loc.name.length * 0.25) % 4.8);
+        const baseWind = 5 + ((i * 3 + loc.station.charCodeAt(6)) % 15);
 
         for (let h = 0; h < 24; h++) {
-          const tide = 3.0 + 2.4 * Math.sin(((h - high1Hour + 3) / 12.4) * Math.PI * 2);
-          hourlyTide.push(Number(tide.toFixed(2)));
-          const swell = Math.max(1.8, baseSwell + Math.sin(h / 4) * 0.4);
-          const period = 10 + ((i + Math.floor(h / 8)) % 5);
-          hourlySwell.push(Number(swell.toFixed(1)));
-          hourlyPeriod.push(period);
-          hourlyEnergy.push(calcWaveEnergyKJ(swell, period));
-          const wind = Math.max(3, Math.round(baseWind + (h >= 12 && h <= 19 ? 4 : -2)));
-          hourlyWind.push(wind);
-          hourlyWindDir.push(degToCompass(290 + (h % 4) * 15));
+          hourlyTide.push(Number((3.0 + 2.4 * Math.sin(((h - high1Hour + 3) / 12.4) * Math.PI * 2)).toFixed(2)));
+          const sw = Number(Math.max(1.8, baseSwell + Math.sin(h / 4) * 0.4).toFixed(1));
+          const per = 9 + ((i + Math.floor(h / 8)) % 6);
+          const sDeg = 275 + ((i * 15) % 50);
+          const pKW = calcWavePowerKW(sw, per);
+          const ws = Math.max(3, Math.round(baseWind + (h >= 12 && h <= 19 ? 4 : -2)));
+          const wDeg = h < 10 ? 75 : 295; // offshore morning, onshore afternoon
+
+          swell.push(sw); period.push(per); swellDeg.push(sDeg); powerKW.push(pKW); wind.push(ws); windDeg.push(wDeg);
+          const distLow = Math.min(Math.abs(h - low1Hour), Math.abs(h - low2Hour));
+          scores.push(scoreConditions({ powerKW: pKW, swellFt: sw, swellDeg: sDeg, periodSec: per, windMph: ws, windDeg: wDeg, hoursFromLow: distLow, facingDeg: loc.facingDeg }).score);
         }
 
+        const hourly = { swell, period, swellDeg, powerKW, wind, windDeg, scores };
         const lowTides = [
-          { hour: low1Hour, height: Number((0.8 + (i % 3) * 0.3).toFixed(1)) },
+          { hour: low1Hour, height: Number((0.7 + (i % 3) * 0.3).toFixed(1)) },
           { hour: low2Hour, height: Number((0.2 + (i % 4) * 0.2).toFixed(1)) }
         ].sort((a, b) => a.hour - b.hour);
-
-        const windows = lowTides.map(lt => buildWindowObj(d, lt.hour, lt.height, hourlySwell, hourlyPeriod, hourlyEnergy, hourlyWind, hourlyWindDir));
 
         days.push({
           date: d,
           label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
           shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
           isWeekend: d.getDay() === 0 || d.getDay() === 6,
-          hourlyTide, hourlySwell, hourlyPeriod, hourlyEnergy, hourlyWind, hourlyWindDir,
-          windows
+          hourlyTide,
+          hourlySwell: swell,
+          hourlyPeriod: period,
+          hourlySwellDir: swellDeg.map(degToCompass),
+          hourlyPowerKW: powerKW,
+          hourlyWind: wind,
+          hourlyWindDir: windDeg.map(degToCompass),
+          hourlyScores: scores,
+          windows: lowTides.map(lt => buildWindowObj(d, lt.hour, lt.height, loc, hourly))
         });
       }
       return days;
     }
 
-    function buildWindowObj(dateObj, peakHour, peakHeight, hourlySwell, hourlyPeriod, hourlyEnergy, hourlyWind, hourlyWindDir) {
-      const startH = Math.max(0, peakHour - 2);
-      const endH = Math.min(24, peakHour + 2);
-      const idx = Math.min(23, Math.max(0, Math.round(peakHour)));
-
-      const swellFt = hourlySwell[idx];
-      const periodSec = hourlyPeriod[idx];
-      const energyKJ = hourlyEnergy[idx];
-      const windMph = hourlyWind[idx];
-      const windDir = hourlyWindDir[idx];
-      const assessment = rateConditions(energyKJ, windMph, swellFt);
-
-      return {
-        dateLabel: dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-        isWeekend: dateObj.getDay() === 0 || dateObj.getDay() === 6,
-        isAM: peakHour < 12,
-        isAfterWork: endH >= 16,
-        peakHour,
-        peakHeight,
-        startH,
-        endH,
-        windowText: `${formatTime12(startH)} – ${formatTime12(endH)}`,
-        peakText: `${peakHeight.toFixed(1)} ft @ ${formatTime12(peakHour)}`,
-        swellFt,
-        periodSec,
-        energyKJ,
-        windMph,
-        windDir,
-        rating: assessment.rating,
-        tip: assessment.tip
-      };
-    }
-
-    // Fetch live NOAA + Open-Meteo data
     async function loadLocationData(loc) {
       const badge = document.getElementById('dataSourceBadge');
       badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Updating ${loc.name}…`;
@@ -403,7 +447,7 @@
 
       const noaaHiLoUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${formatDateYMD(start)}&end_date=${formatDateYMD(end)}&station=${loc.station}&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&application=fishernomics&format=json`;
       const noaaHrUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${formatDateYMD(start)}&end_date=${formatDateYMD(end)}&station=${loc.station}&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=h&units=english&application=fishernomics&format=json`;
-      const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&hourly=wave_height,wave_period&length_unit=imperial&timezone=America%2FLos_Angeles&forecast_days=7`;
+      const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&hourly=wave_height,wave_period,wave_direction&length_unit=imperial&timezone=America%2FLos_Angeles&forecast_days=7`;
       const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=mph&timezone=America%2FLos_Angeles&forecast_days=7`;
 
       try {
@@ -424,52 +468,53 @@
           d.setDate(start.getDate() + i);
           const iso = formatIsoDate(d);
 
-          const hourlyTide = [];
-          const hourlySwell = [];
-          const hourlyPeriod = [];
-          const hourlyEnergy = [];
-          const hourlyWind = [];
-          const hourlyWindDir = [];
-
-          for (let h = 0; h < 24; h++) {
-            const hh = String(h).padStart(2, '0');
-            const noaaKey = `${iso} ${hh}:00`;
-            const hrObj = hrRes.predictions.find(p => p.t === noaaKey);
-            hourlyTide.push(hrObj ? Number(parseFloat(hrObj.v).toFixed(2)) : 3.0);
-
-            const globalIdx = i * 24 + h;
-            const sw = Number((marRes.hourly.wave_height[globalIdx] || 3.2).toFixed(1));
-            const per = Math.round(marRes.hourly.wave_period[globalIdx] || 11);
-            hourlySwell.push(sw);
-            hourlyPeriod.push(per);
-            hourlyEnergy.push(calcWaveEnergyKJ(sw, per));
-
-            const ws = Math.round(wxRes.hourly.wind_speed_10m[globalIdx] || 8);
-            const wd = degToCompass(wxRes.hourly.wind_direction_10m[globalIdx] || 300);
-            hourlyWind.push(ws);
-            hourlyWindDir.push(wd);
-          }
-
           const dayLows = hiloRes.predictions
             .filter(p => p.t.startsWith(iso) && p.type === 'L')
             .map(p => {
               const parts = p.t.split(' ')[1].split(':');
-              return {
-                hour: parseInt(parts[0], 10) + parseInt(parts[1], 10) / 60,
-                height: parseFloat(p.v)
-              };
+              return { hour: parseInt(parts[0], 10) + parseInt(parts[1], 10) / 60, height: parseFloat(p.v) };
             })
             .sort((a, b) => a.hour - b.hour);
 
-          const windows = dayLows.map(lt => buildWindowObj(d, lt.hour, lt.height, hourlySwell, hourlyPeriod, hourlyEnergy, hourlyWind, hourlyWindDir));
+          const hourlyTide = [], swell = [], period = [], swellDeg = [], powerKW = [], wind = [], windDeg = [], scores = [];
+
+          for (let h = 0; h < 24; h++) {
+            const hh = String(h).padStart(2, '0');
+            const hrObj = hrRes.predictions.find(p => p.t === `${iso} ${hh}:00`);
+            hourlyTide.push(hrObj ? Number(parseFloat(hrObj.v).toFixed(2)) : 3.0);
+
+            const gIdx = i * 24 + h;
+            const sw = Number((marRes.hourly.wave_height[gIdx] || 3.2).toFixed(1));
+            const per = Math.round(marRes.hourly.wave_period[gIdx] || 11);
+            const sDeg = marRes.hourly.wave_direction?.[gIdx] ?? 275;
+            const pKW = calcWavePowerKW(sw, per);
+            const ws = Math.round(wxRes.hourly.wind_speed_10m[gIdx] || 8);
+            const wDeg = wxRes.hourly.wind_direction_10m?.[gIdx] ?? 300;
+
+            swell.push(sw); period.push(per); swellDeg.push(sDeg); powerKW.push(pKW); wind.push(ws); windDeg.push(wDeg);
+
+            const distLow = dayLows.length
+              ? Math.min(...dayLows.map(l => Math.abs(h - l.hour)))
+              : 3;
+            scores.push(scoreConditions({ powerKW: pKW, swellFt: sw, swellDeg: sDeg, periodSec: per, windMph: ws, windDeg: wDeg, hoursFromLow: distLow, facingDeg: loc.facingDeg }).score);
+          }
+
+          const hourly = { swell, period, swellDeg, powerKW, wind, windDeg, scores };
 
           days.push({
             date: d,
             label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
             shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
             isWeekend: d.getDay() === 0 || d.getDay() === 6,
-            hourlyTide, hourlySwell, hourlyPeriod, hourlyEnergy, hourlyWind, hourlyWindDir,
-            windows
+            hourlyTide,
+            hourlySwell: swell,
+            hourlyPeriod: period,
+            hourlySwellDir: swellDeg.map(degToCompass),
+            hourlyPowerKW: powerKW,
+            hourlyWind: wind,
+            hourlyWindDir: windDeg.map(degToCompass),
+            hourlyScores: scores,
+            windows: dayLows.map(lt => buildWindowObj(d, lt.hour, lt.height, loc, hourly))
           });
         }
 
@@ -520,23 +565,24 @@
       const all = getFilteredWindows();
       const titleEl = document.getElementById('bestWindowTitle');
       const descEl = document.getElementById('bestWindowDesc');
+      const scoreEl = document.getElementById('bestWindowScore');
       const badgeEl = document.getElementById('bestWindowBadge');
 
       if (!all.length) {
         titleEl.textContent = 'No low slack windows match this filter';
         descEl.textContent = 'Try switching back to "All Low Slack (±2 hrs)" or check the 24-hour chart.';
+        scoreEl.textContent = '—/100';
         badgeEl.textContent = 'NO MATCH';
-        badgeEl.className = 'inline-flex self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600';
+        badgeEl.className = 'inline-flex text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600';
         return;
       }
 
-      const rank = { PRIME: 0, FAIR: 1, ROUGH: 2 };
-      const best = [...all].sort((a, b) => rank[a.rating] - rank[b.rating] || a.energyKJ - b.energyKJ || a.windMph - b.windMph)[0];
-
+      const best = [...all].sort((a, b) => b.score - a.score)[0];
       titleEl.textContent = `${currentLoc.name}: ${best.dateLabel} • ${best.windowText}`;
-      descEl.textContent = `${best.swellFt} ft @ ${best.periodSec}s (${best.energyKJ} kJ) • Wind ${best.windMph} mph ${best.windDir} — ${best.tip}`;
-      badgeEl.textContent = `${best.rating} WINDOW`;
-      badgeEl.className = `inline-flex self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full badge-${best.rating}`;
+      descEl.textContent = `${best.swellFt} ft @ ${best.periodSec}s ${best.swellDir} (${best.powerKW} kW/m) • Wind ${best.windMph} mph ${best.windDir} — ${best.tip}`;
+      scoreEl.textContent = `${best.score}/100`;
+      badgeEl.textContent = best.label;
+      badgeEl.className = `inline-flex text-xs font-bold px-3 py-1 rounded-full badge-${best.key}`;
     }
 
     function renderDayPills() {
@@ -560,12 +606,8 @@
       const day = forecastDays[selectedDayIdx];
       if (!day) return;
 
-      document.getElementById('chartTitle').textContent = `24-Hour Tide, Swell, Wave Energy & Wind — ${currentLoc.name} (${day.label})`;
-      const labels = Array.from({ length: 24 }, (_, h) => {
-        if (h === 0) return '12 AM';
-        if (h === 12) return '12 PM';
-        return h > 12 ? `${h - 12} PM` : `${h} AM`;
-      });
+      document.getElementById('chartTitle').textContent = `24-Hour Tide, Wave Power & Wind — ${currentLoc.name} (${day.label})`;
+      const labels = Array.from({ length: 24 }, (_, h) => (h === 0 ? '12 AM' : h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`));
 
       const slackBandsPlugin = {
         id: 'slackBands',
@@ -576,30 +618,24 @@
           day.windows.forEach(w => {
             const xStart = scales.x.getPixelForValue(w.startH);
             const xEnd = scales.x.getPixelForValue(w.endH);
-            ctx.fillStyle = w.rating === 'PRIME'
-              ? 'rgba(34, 197, 94, 0.16)'
-              : w.rating === 'FAIR'
-                ? 'rgba(234, 179, 8, 0.18)'
-                : 'rgba(239, 68, 68, 0.15)';
+            ctx.fillStyle = w.bgBand;
             ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
-
-            ctx.fillStyle = w.rating === 'PRIME' ? '#166534' : w.rating === 'FAIR' ? '#854d0e' : '#991b1b';
-            ctx.font = '600 10px -apple-system, sans-serif';
+            ctx.fillStyle = w.colorHex;
+            ctx.font = '700 10px -apple-system, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(w.rating, (xStart + xEnd) / 2, chartArea.top + 12);
+            ctx.fillText(`${w.score} • ${w.label}`, (xStart + xEnd) / 2, chartArea.top + 13);
           });
           ctx.restore();
         }
       };
 
       if (tideChartInstance) tideChartInstance.destroy();
-      const tCtx = document.getElementById('tideChart').getContext('2d');
-      tideChartInstance = new Chart(tCtx, {
+      tideChartInstance = new Chart(document.getElementById('tideChart').getContext('2d'), {
         type: 'line',
         data: {
           labels,
           datasets: [{
-            label: 'Tide Height (ft)',
+            label: 'Tide (ft)',
             data: day.hourlyTide,
             borderColor: '#0284c7',
             backgroundColor: 'rgba(2, 132, 199, 0.08)',
@@ -619,40 +655,35 @@
             tooltip: {
               callbacks: {
                 afterBody(items) {
-                  const idx = items[0].dataIndex;
+                  const i = items[0].dataIndex;
+                  const c = classifyScore(day.hourlyScores[i]);
                   return [
-                    `Swell: ${day.hourlySwell[idx]} ft @ ${day.hourlyPeriod[idx]}s`,
-                    `Wave Energy: ${day.hourlyEnergy[idx]} kJ`,
-                    `Wind: ${day.hourlyWind[idx]} mph ${day.hourlyWindDir[idx]}`
+                    `Score: ${c.score}/100 (${c.label})`,
+                    `Swell: ${day.hourlySwell[i]} ft @ ${day.hourlyPeriod[i]}s ${day.hourlySwellDir[i]}`,
+                    `Wave Power: ${day.hourlyPowerKW[i]} kW/m`,
+                    `Wind: ${day.hourlyWind[i]} mph ${day.hourlyWindDir[i]}`
                   ];
                 }
               }
             }
           },
           scales: {
-            y: {
-              title: { display: true, text: 'Tide (ft)', font: { size: 11 } },
-              grid: { color: '#f1f5f9' }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { maxTicksLimit: 12, font: { size: 10 } }
-            }
+            y: { title: { display: true, text: 'Tide (ft)', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } }
           }
         },
         plugins: [slackBandsPlugin]
       });
 
-      if (energyChartInstance) energyChartInstance.destroy();
-      const eCtx = document.getElementById('energyChart').getContext('2d');
-      energyChartInstance = new Chart(eCtx, {
+      if (powerChartInstance) powerChartInstance.destroy();
+      powerChartInstance = new Chart(document.getElementById('powerChart').getContext('2d'), {
         type: 'bar',
         data: {
           labels,
           datasets: [{
-            label: 'Wave Energy (kJ)',
-            data: day.hourlyEnergy,
-            backgroundColor: day.hourlyEnergy.map(e => e > 900 ? 'rgba(220, 38, 38, 0.65)' : e >= 300 ? 'rgba(202, 138, 4, 0.65)' : 'rgba(22, 163, 74, 0.65)'),
+            label: 'Wave Power (kW/m)',
+            data: day.hourlyPowerKW,
+            backgroundColor: day.hourlyScores.map(s => classifyScore(s).colorHex + 'b3'),
             borderRadius: 4
           }]
         },
@@ -664,27 +695,19 @@
             tooltip: {
               callbacks: {
                 label(ctx) {
-                  const idx = ctx.dataIndex;
-                  return `Energy: ${day.hourlyEnergy[idx]} kJ • Swell: ${day.hourlySwell[idx]} ft @ ${day.hourlyPeriod[idx]}s`;
+                  const i = ctx.dataIndex;
+                  return `Power: ${day.hourlyPowerKW[i]} kW/m • Swell: ${day.hourlySwell[i]} ft @ ${day.hourlyPeriod[i]}s ${day.hourlySwellDir[i]}`;
                 }
               }
             }
           },
           scales: {
-            y: {
-              beginAtZero: true,
-              title: { display: true, text: 'kJ', font: { size: 11 } },
-              grid: { color: '#f1f5f9' }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { maxTicksLimit: 12, font: { size: 10 } }
-            }
+            y: { beginAtZero: true, title: { display: true, text: 'kW/m', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } }
           }
         }
       });
 
-      // Wind Strip (every 2 hours)
       const windStrip = document.getElementById('windStrip');
       let stripHtml = '';
       for (let h = 0; h < 24; h += 2) {
@@ -719,12 +742,13 @@
           </td>
           <td class="py-3 px-3 font-semibold text-slate-800 whitespace-nowrap">${w.windowText}</td>
           <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
-            ${w.swellFt} ft @ ${w.periodSec}s<br/>
-            <span class="text-[11px] text-slate-500">${w.energyKJ} kJ</span>
+            ${w.swellFt} ft @ ${w.periodSec}s ${w.swellDir}<br/>
+            <span class="text-[11px] text-slate-500">${w.powerKW} kW/m</span>
           </td>
           <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${w.windMph} mph ${w.windDir}</td>
-          <td class="py-3 px-3">
-            <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${w.rating}">${w.rating}</span>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <span class="font-bold text-slate-900 mr-1">${w.score}</span>
+            <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${w.key}">${w.label}</span>
           </td>
           <td class="py-3 pl-3 text-slate-600 text-xs">${w.tip}</td>
         </tr>
@@ -754,19 +778,21 @@
         const barsHtml = filteredWins.map(w => {
           const left = (w.startH / 24) * 100;
           const width = Math.max(8, ((w.endH - w.startH) / 24) * 100);
-          const color = w.rating === 'PRIME' ? '#16a34a' : w.rating === 'FAIR' ? '#ca8a04' : '#dc2626';
-          return `<div class="mini-bar-seg" style="left:${left}%;width:${width}%;background:${color};"></div>`;
+          return `<div class="mini-bar-seg" style="left:${left}%;width:${width}%;background:${w.colorHex};"></div>`;
         }).join('');
 
         const winsHtml = filteredWins.length
           ? filteredWins.map(w => `
-              <div class="rounded-lg p-2.5 text-[11px] win-box-${w.rating}">
-                <div class="font-bold text-slate-800">${w.isAM ? 'AM' : 'PM'} Window:</div>
+              <div class="rounded-lg p-2.5 text-[11px] win-box-${w.key}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-slate-800">${w.isAM ? 'AM' : 'PM'}</span>
+                  <span class="font-black text-slate-900">${w.score}</span>
+                </div>
                 <div class="font-semibold text-slate-900 mt-0.5">${w.windowText}</div>
-                <span class="inline-block mt-1 text-[9px] font-bold px-2 py-0.5 rounded-full badge-${w.rating}">${w.rating} WINDOW</span>
+                <span class="inline-block mt-1 text-[9px] font-bold px-2 py-0.5 rounded-full badge-${w.key}">${w.label}</span>
                 <div class="text-slate-600 mt-1.5 leading-snug">
-                  ${w.swellFt} ft @ ${w.periodSec}s • ${w.energyKJ} kJ<br/>
-                  Wind: ${w.windMph} mph ${w.windDir}
+                  ${w.swellFt} ft @ ${w.periodSec}s ${w.swellDir}<br/>
+                  ${w.powerKW} kW/m • ${w.windMph} mph ${w.windDir}
                 </div>
               </div>
             `).join('')
@@ -817,7 +843,6 @@
       syncViewToggle();
     }
 
-    // Event bindings
     document.querySelectorAll('#filterPills .filter-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         currentFilter = btn.dataset.filter;
@@ -836,7 +861,6 @@
       });
     });
 
-    // Init
     renderLocationTabs();
     loadLocationData(currentLoc);
   </script>
