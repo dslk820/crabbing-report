@@ -242,7 +242,7 @@
     let currentFilter = 'all';
     let currentView = 'chart';
     let selectedDayIdx = 0;
-    let forecastDays = []; // Array of 7 day objects
+    let forecastDays = [];
     let tideChartInstance = null;
     let energyChartInstance = null;
 
@@ -272,10 +272,9 @@
     }
 
     function calcWaveEnergyKJ(heightFt, periodSec) {
-      // Standard deep-water wave energy density proxy (approx kJ/m per wave crest scale)
       const hMeters = heightFt * 0.3048;
       const e = 1025 * 9.81 * (hMeters * hMeters) * periodSec / 16;
-      return Math.round(e * 0.45);
+      return Math.round(e * 0.14);
     }
 
     function rateConditions(energyKJ, windMph, swellFt) {
@@ -302,7 +301,7 @@
       return dirs[Math.round(deg / 22.5) % 16];
     }
 
-    // Build realistic fallback if APIs fail or are blocked
+    // Realistic fallback if APIs fail or are blocked
     function buildFallbackData(loc) {
       const days = [];
       const today = new Date();
@@ -568,7 +567,6 @@
         return h > 12 ? `${h - 12} PM` : `${h} AM`;
       });
 
-      // Custom plugin to draw shaded ±2hr low slack windows
       const slackBandsPlugin = {
         id: 'slackBands',
         beforeDatasetsDraw(chart) {
