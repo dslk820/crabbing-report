@@ -48,7 +48,7 @@
     .low-slack-row  { background-color: #eff6ff; border-left: 3px solid #0284c7; }
     .high-slack-row { background-color: #eef2ff; border-left: 3px solid #6366f1; }
 
-    /* Mode visibility */
+    /* True Simple vs Pro separation */
     body.mode-simple .pro-only { display: none !important; }
     body.mode-pro .simple-only { display: none !important; }
   </style>
@@ -60,32 +60,36 @@
     <div class="bg-gradient-to-r from-sky-900 to-sky-700 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight">West Coast Surf Crabbing &amp; Fishing Forecast</h1>
-        <p class="text-sky-100 text-xs sm:text-sm mt-1">
-          7-day hourly outlook • All tide phases scored (0–100) • Live safety overrides &amp; weather context
+        <p class="simple-only text-sky-100 text-xs sm:text-sm mt-1">
+          Simple mode: quick "Should I go?" answer, best time, and what gear to bring.
+        </p>
+        <p class="pro-only text-sky-100 text-xs sm:text-sm mt-1">
+          Pro mode: 7-day hourly outlook • Wave power (kW/m) • All tide phases &amp; safety overrides
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
         <!-- Simple / Pro Toggle -->
         <div class="inline-flex bg-sky-950/50 p-1 rounded-full border border-white/15" id="modeSwitcher">
-          <button data-mode="simple" class="mode-pill active text-xs font-bold px-3 py-1 rounded-full text-sky-100">
+          <button data-mode="simple" class="mode-pill active text-xs font-bold px-3.5 py-1 rounded-full text-sky-100">
             Simple
           </button>
-          <button data-mode="pro" class="mode-pill text-xs font-bold px-3 py-1 rounded-full text-sky-100">
+          <button data-mode="pro" class="mode-pill text-xs font-bold px-3.5 py-1 rounded-full text-sky-100">
             Pro
           </button>
         </div>
         <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-3 py-1.5 rounded-full">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
-          Loading live data…
+          Loading…
         </span>
       </div>
     </div>
 
-    <!-- Region Selector: State -> Sub-Areas + View Switcher -->
+    <!-- Region Selector -->
     <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2" id="stateTabs"></div>
-        <div class="inline-flex bg-slate-100 p-1 rounded-full self-start sm:self-auto" id="viewSwitcher">
+        <!-- View Switcher: Pro Only -->
+        <div class="pro-only inline-flex bg-slate-100 p-1 rounded-full self-start sm:self-auto" id="viewSwitcher">
           <button data-view="calendar" class="view-pill active text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-600">
             7-Day Calendar
           </button>
@@ -97,128 +101,185 @@
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100" id="locationTabs"></div>
     </div>
 
-    <!-- Best Window Highlight Banner -->
-    <div id="bestWindowCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="space-y-1">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best Window This Week (Any Tide Phase)</div>
-        <div id="bestWindowTitle" class="text-base sm:text-lg font-bold text-slate-900">—</div>
-        <div id="bestWindowDesc" class="text-xs sm:text-sm text-slate-600">—</div>
-        <div id="bestWindowSimpleVerdict" class="simple-only text-xs font-semibold text-sky-900 pt-0.5">—</div>
-        <div id="bestWindowAlerts" class="flex flex-wrap gap-1.5 pt-0.5"></div>
-      </div>
-      <div class="flex items-center gap-2 self-start sm:self-center">
-        <span id="bestWindowGear" class="simple-only text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">—</span>
-        <span id="bestWindowScore" class="text-sm font-black text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">—/100</span>
-        <span id="bestWindowBadge" class="inline-flex text-xs font-bold px-3 py-1 rounded-full badge-GOOD">—</span>
-      </div>
-    </div>
+    <!-- ======================== -->
+    <!-- SIMPLE MODE (BEGINNERS)  -->
+    <!-- ======================== -->
+    <div id="simpleContainer" class="simple-only space-y-4">
+      <!-- Big Go / No-Go Hero Card -->
+      <div id="simpleHeroCard" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="space-y-1.5">
+            <div id="simpleHeroDateLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Today</div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="simpleHeroBadge" class="inline-flex text-sm font-black px-3.5 py-1 rounded-full badge-GOOD">—</span>
+              <span id="simpleHeroScore" class="text-sm font-bold text-slate-600">—/100</span>
+            </div>
+            <div id="simpleHeroVerdict" class="text-lg sm:text-xl font-bold text-slate-900 pt-1">—</div>
+            <div id="simpleHeroAlerts" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
 
-    <!-- 5-Tier Score Legend -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 px-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="badge-EXCELLENT px-2.5 py-0.5 rounded-full">90–100 Excellent</span>
-        <span class="badge-GOOD px-2.5 py-0.5 rounded-full">75–89 Good</span>
-        <span class="badge-FISHABLE px-2.5 py-0.5 rounded-full">60–74 Fishable</span>
-        <span class="badge-DIFFICULT px-2.5 py-0.5 rounded-full">40–59 Difficult</span>
-        <span class="badge-DONTGO px-2.5 py-0.5 rounded-full">0–39 Don't go</span>
-      </div>
-      <div class="text-[10px] text-slate-500 font-medium">
-        Bar tick = <span class="font-bold text-slate-800">Low Tide</span>
-      </div>
-    </div>
-
-    <!-- DEFAULT VIEW: 7-DAY CALENDAR -->
-    <div id="calendarView" class="space-y-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <div class="mb-4">
-          <h2 id="calendarTitle" class="text-base sm:text-lg font-bold text-slate-900">7-Day Surf Forecast Calendar</h2>
-          <p class="text-xs text-slate-500">
-            Every hour is color-coded by fishability. The dark tick mark shows <strong>Low Tide</strong>. Click any day card to open its full 24-hour breakdown.
-          </p>
-        </div>
-        <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
-      </div>
-    </div>
-
-    <!-- SECONDARY VIEW: HOURLY CHART & 24-HOUR TABLE -->
-    <div id="chartView" class="hidden space-y-5">
-      <div class="flex flex-wrap gap-2" id="dayPills"></div>
-
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5">
-        <div>
-          <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
-          <p class="text-xs text-slate-500">Shaded bands highlight <strong>Low Slack (±1.5 hrs)</strong>. Hover or tap any hour for weather, tide phase, and score breakdown.</p>
-        </div>
-
-        <div class="relative h-56 sm:h-64 w-full">
-          <canvas id="tideChart"></canvas>
-        </div>
-
-        <!-- Wave Power Chart: Pro Mode Only -->
-        <div class="pro-only">
-          <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Power (kW/m) &amp; Swell Height / Period</div>
-          <div class="relative h-36 sm:h-40 w-full">
-            <canvas id="powerChart"></canvas>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-w-[200px] space-y-2.5">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best Time Window</div>
+              <div id="simpleHeroWindow" class="text-base font-bold text-slate-900">—</div>
+            </div>
+            <div class="pt-2 border-t border-slate-200">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Suggested Weight</div>
+              <div id="simpleHeroGear" class="text-base font-bold text-sky-900">—</div>
+            </div>
           </div>
         </div>
 
-        <div>
-          <div class="text-xs font-semibold text-slate-600 mb-2">Hourly Wind Speed (mph) — Scroll horizontally on mobile</div>
-          <div id="windStrip" class="flex gap-1.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-12 lg:overflow-visible text-center"></div>
+        <!-- Plain-English 3-Item Breakdown -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold text-slate-500">Waves</div>
+            <div id="simpleWavesText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold text-slate-500">Wind</div>
+            <div id="simpleWindText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold text-slate-500">Weather</div>
+            <div id="simpleWeatherText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
         </div>
       </div>
 
-      <!-- 24-Hour Breakdown Table -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <div class="mb-4">
-          <h3 id="hourlyTableTitle" class="text-base font-bold text-slate-900">Hourly Forecast Breakdown</h3>
-          <p class="text-xs text-slate-500">All 24 hours are scored. Tide phases show <span class="font-semibold text-sky-700">Low Slack</span>, <span class="font-semibold text-emerald-700">↑ Rising</span>, <span class="font-semibold text-indigo-700">High Slack</span>, and <span class="font-semibold text-slate-600">↓ Falling</span>.</p>
+      <!-- Clean 7-Day Tap Strip -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Next 7 Days — Tap a day to check</h2>
+          <span class="text-[11px] text-slate-500">Best 4-hr window each day</span>
         </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                <th class="py-2.5 pr-3 pl-2">Hour</th>
-                <th class="py-2.5 px-3">Tide &amp; Phase</th>
-                <th class="py-2.5 px-3">Weather</th>
-                <th class="py-2.5 px-3">Surf <span class="pro-only">&amp; Power</span></th>
-                <th class="py-2.5 px-3">Wind</th>
-                <th class="py-2.5 px-3 simple-only">Gear Weight</th>
-                <th class="py-2.5 pl-3">Score &amp; Rating</th>
-              </tr>
-            </thead>
-            <tbody id="hourlyTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
+        <div id="simpleDayGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
       </div>
     </div>
 
-    <!-- Score Breakdown & Safety Rules -->
-    <details class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs group">
-      <summary class="cursor-pointer font-semibold text-sm text-slate-800 flex items-center justify-between list-none">
-        <span>How the 0–100 Score &amp; Safety Overrides Work</span>
-        <span class="text-xs text-sky-700 font-medium group-open:hidden">Show details +</span>
-        <span class="text-xs text-sky-700 font-medium hidden group-open:inline">Hide details −</span>
-      </summary>
-      <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600">
-        <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
-          <div class="font-bold text-slate-800">6-Factor Weighted Score</div>
-          <div>• <strong>Combined wave power (30%):</strong> Flux formula (0.49 × H<sub>m</sub>² × T in kW/m)</div>
-          <div>• <strong>Breaking wave height (25%):</strong> Lower surf scores higher</div>
-          <div>• <strong>Swell direction (15%):</strong> Cross/angled swells vs. beach facing angle</div>
-          <div>• <strong>Swell period (10%):</strong> Moderate periods (8–11s) vs. heavy surge (14s+)</div>
-          <div>• <strong>Wind conditions (10%):</strong> Speed + offshore (E/ENE) vs. onshore (W/NW)</div>
-          <div>• <strong>Tide movement (10%):</strong> Softened curve — Low Slack &amp; ↑ Rising (85–100), High Slack &amp; ↓ Falling (65–80)</div>
+    <!-- ======================== -->
+    <!-- PRO MODE (FULL DATA)     -->
+    <!-- ======================== -->
+    <div id="proContainer" class="pro-only space-y-4">
+      <!-- Best Window Highlight Banner -->
+      <div id="bestWindowCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best Window This Week (Any Tide Phase)</div>
+          <div id="bestWindowTitle" class="text-base sm:text-lg font-bold text-slate-900">—</div>
+          <div id="bestWindowDesc" class="text-xs sm:text-sm text-slate-600">—</div>
+          <div id="bestWindowAlerts" class="flex flex-wrap gap-1.5 pt-0.5"></div>
         </div>
-        <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
-          <div class="font-bold text-slate-800">Safety Overrides &amp; Cautions</div>
-          <div>• <strong>Automatic "Don't go" (capped ≤ 39):</strong> Thunderstorms/lightning, Wave power &gt; 95 kW/m, Swell &gt; 8.5 ft, or Wind &gt; 28 mph.</div>
-          <div>• <strong>Heavy Rain Caution:</strong> ≥ 70% rain chance or ≥ 0.20 in/hr keeps the ocean score intact but flags slippery footing, reduced visibility, and cold wind chill.</div>
-          <div>• <strong>Light Rain / Fog:</strong> Shown for packing context without lowering the ocean score.</div>
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <span id="bestWindowScore" class="text-sm font-black text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">—/100</span>
+          <span id="bestWindowBadge" class="inline-flex text-xs font-bold px-3 py-1 rounded-full badge-GOOD">—</span>
         </div>
       </div>
-    </details>
+
+      <!-- 5-Tier Score Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 px-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge-EXCELLENT px-2.5 py-0.5 rounded-full">90–100 Excellent</span>
+          <span class="badge-GOOD px-2.5 py-0.5 rounded-full">75–89 Good</span>
+          <span class="badge-FISHABLE px-2.5 py-0.5 rounded-full">60–74 Fishable</span>
+          <span class="badge-DIFFICULT px-2.5 py-0.5 rounded-full">40–59 Difficult</span>
+          <span class="badge-DONTGO px-2.5 py-0.5 rounded-full">0–39 Don't go</span>
+        </div>
+        <div class="text-[10px] text-slate-500 font-medium">
+          Bar tick = <span class="font-bold text-slate-800">Low Tide</span>
+        </div>
+      </div>
+
+      <!-- PRO VIEW 1: 7-DAY CALENDAR -->
+      <div id="calendarView" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
+          <div class="mb-4">
+            <h2 id="calendarTitle" class="text-base sm:text-lg font-bold text-slate-900">7-Day Surf Forecast Calendar</h2>
+            <p class="text-xs text-slate-500">
+              Every hour is color-coded by fishability. The dark tick mark shows <strong>Low Tide</strong>. Click any day card to open its full 24-hour breakdown.
+            </p>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- PRO VIEW 2: HOURLY CHART & 24-HOUR TABLE -->
+      <div id="chartView" class="hidden space-y-5">
+        <div class="flex flex-wrap gap-2" id="dayPills"></div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5">
+          <div>
+            <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
+            <p class="text-xs text-slate-500">Shaded bands highlight <strong>Low Slack (±1.5 hrs)</strong>. Hover or tap any hour for weather, tide phase, and score breakdown.</p>
+          </div>
+
+          <div class="relative h-56 sm:h-64 w-full">
+            <canvas id="tideChart"></canvas>
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Power (kW/m) &amp; Swell Height / Period</div>
+            <div class="relative h-36 sm:h-40 w-full">
+              <canvas id="powerChart"></canvas>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-2">Hourly Wind Speed (mph) — Scroll horizontally on mobile</div>
+            <div id="windStrip" class="flex gap-1.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-12 lg:overflow-visible text-center"></div>
+          </div>
+        </div>
+
+        <!-- 24-Hour Breakdown Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
+          <div class="mb-4">
+            <h3 id="hourlyTableTitle" class="text-base font-bold text-slate-900">Hourly Forecast Breakdown</h3>
+            <p class="text-xs text-slate-500">All 24 hours are scored. Tide phases show <span class="font-semibold text-sky-700">Low Slack</span>, <span class="font-semibold text-emerald-700">↑ Rising</span>, <span class="font-semibold text-indigo-700">High Slack</span>, and <span class="font-semibold text-slate-600">↓ Falling</span>.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 pr-3 pl-2">Hour</th>
+                  <th class="py-2.5 px-3">Tide &amp; Phase</th>
+                  <th class="py-2.5 px-3">Weather</th>
+                  <th class="py-2.5 px-3">Surf &amp; Power</th>
+                  <th class="py-2.5 px-3">Wind</th>
+                  <th class="py-2.5 pl-3">Score &amp; Rating</th>
+                </tr>
+              </thead>
+              <tbody id="hourlyTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score Breakdown & Safety Rules -->
+      <details class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs group">
+        <summary class="cursor-pointer font-semibold text-sm text-slate-800 flex items-center justify-between list-none">
+          <span>How the 0–100 Score &amp; Safety Overrides Work</span>
+          <span class="text-xs text-sky-700 font-medium group-open:hidden">Show details +</span>
+          <span class="text-xs text-sky-700 font-medium hidden group-open:inline">Hide details −</span>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600">
+          <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
+            <div class="font-bold text-slate-800">6-Factor Weighted Score</div>
+            <div>• <strong>Combined wave power (30%):</strong> Flux formula (0.49 × H<sub>m</sub>² × T in kW/m)</div>
+            <div>• <strong>Breaking wave height (25%):</strong> Lower surf scores higher</div>
+            <div>• <strong>Swell direction (15%):</strong> Cross/angled swells vs. beach facing angle</div>
+            <div>• <strong>Swell period (10%):</strong> Moderate periods (8–11s) vs. heavy surge (14s+)</div>
+            <div>• <strong>Wind conditions (10%):</strong> Speed + offshore (E/ENE) vs. onshore (W/NW)</div>
+            <div>• <strong>Tide movement (10%):</strong> Softened curve — Low Slack &amp; ↑ Rising (85–100), High Slack &amp; ↓ Falling (65–80)</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 space-y-1.5">
+            <div class="font-bold text-slate-800">Safety Overrides &amp; Cautions</div>
+            <div>• <strong>Automatic "Don't go" (capped ≤ 39):</strong> Thunderstorms/lightning, Wave power &gt; 95 kW/m, Swell &gt; 8.5 ft, or Wind &gt; 28 mph.</div>
+            <div>• <strong>Heavy Rain Caution:</strong> ≥ 70% rain chance or ≥ 0.20 in/hr keeps the ocean score intact but flags slippery footing, reduced visibility, and cold wind chill.</div>
+            <div>• <strong>Light Rain / Fog:</strong> Shown for packing context without lowering the ocean score.</div>
+          </div>
+        </div>
+      </details>
+    </div>
 
     <footer class="text-center text-[11px] text-slate-400 pb-4">
       Data sources: NOAA Tides &amp; Currents API • Open-Meteo Marine &amp; Weather API (7-day marine forecast). Always verify beach safety and local fishing regulations.
@@ -265,8 +326,8 @@
 
     let currentState = 'CA';
     let currentLoc = REGIONS.CA.spots[4]; // Default: San Francisco / Ocean Beach
-    let currentView = 'calendar';         // Default: 7-Day Calendar
-    let currentMode = 'simple';           // Default: Simple (Beginner-Friendly)
+    let currentView = 'calendar';
+    let currentMode = 'simple';           // Default: True Simple Mode
     let selectedDayIdx = 0;
     let forecastDays = [];
     let tideChartInstance = null;
@@ -433,7 +494,7 @@
 
     async function loadLocationData(loc) {
       const badge = document.getElementById('dataSourceBadge');
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Updating ${loc.name}…`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Updating…`;
 
       const start = new Date(); start.setHours(0, 0, 0, 0);
       const end = new Date(start); end.setDate(start.getDate() + 6);
@@ -499,10 +560,10 @@
           });
         }
         forecastDays = days;
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live NOAA &amp; Open-Meteo`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live`;
       } catch (err) {
         forecastDays = buildFallbackData(loc);
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Preview data (API unreachable)`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Preview data`;
       }
 
       selectedDayIdx = Math.min(selectedDayIdx, forecastDays.length - 1);
@@ -545,19 +606,65 @@
       });
     }
 
+    function renderSimpleMode() {
+      const day = forecastDays[selectedDayIdx];
+      if (!day) return;
+      const b = day.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
+
+      document.getElementById('simpleHeroDateLabel').textContent = `${selectedDayIdx === 0 ? 'Today • ' : ''}${day.label} • ${currentLoc.name}`;
+      const badgeEl = document.getElementById('simpleHeroBadge');
+      badgeEl.textContent = cls.label;
+      badgeEl.className = `inline-flex text-sm font-black px-3.5 py-1 rounded-full badge-${cls.key}`;
+      document.getElementById('simpleHeroScore').textContent = `${b.avgScore}/100`;
+      document.getElementById('simpleHeroVerdict').textContent = cls.verdict;
+      document.getElementById('simpleHeroWindow').textContent = b.windowText;
+      document.getElementById('simpleHeroGear').textContent = cls.gear;
+
+      document.getElementById('simpleWavesText').textContent = `${p.swellFt} ft (${p.swellFt <= 3.5 ? 'Calm' : p.swellFt <= 6 ? 'Moderate' : 'Big'})`;
+      document.getElementById('simpleWindText').innerHTML = `${p.windMph} mph <span class="${p.windFeel.color}">${p.windFeel.label}</span>`;
+      document.getElementById('simpleWeatherText').textContent = `${p.wInfo.icon} ${p.tempF}°F • ${p.precipProb}% rain`;
+
+      let alertHtml = '';
+      if (p.safetyReasons.length) {
+        alertHtml += `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-800">⚠️ Safety Alert: ${p.safetyReasons.join(', ')}</span>`;
+      }
+      if (p.isHeavyRain) {
+        alertHtml += `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">⚠️ Heavy Rain — slippery footing &amp; cold</span>`;
+      }
+      document.getElementById('simpleHeroAlerts').innerHTML = alertHtml;
+
+      // Simple 7-day tap strip
+      const grid = document.getElementById('simpleDayGrid');
+      grid.innerHTML = forecastDays.map((d, idx) => {
+        const db = d.bestBlock, dp = db.peakHour, dcls = classifyScore(db.avgScore);
+        const isSelected = idx === selectedDayIdx;
+        return `
+          <button data-simple-day="${idx}" class="text-left rounded-xl p-3 border transition ${isSelected ? 'border-sky-700 bg-sky-50 ring-2 ring-sky-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">${idx === 0 ? 'Today' : d.shortDay}</span>
+              <span class="text-sm">${dp.wInfo.icon}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${db.windowText}</div>
+            <span class="inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full badge-${dcls.key}">${dcls.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-simple-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDayIdx = parseInt(btn.dataset.simpleDay, 10);
+          renderSimpleMode();
+        });
+      });
+    }
+
     function renderBestWindowBanner() {
       if (!forecastDays.length) return;
       const bestDay = [...forecastDays].sort((a, b) => b.bestBlock.avgScore - a.bestBlock.avgScore)[0];
       const b = bestDay.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
 
       document.getElementById('bestWindowTitle').textContent = `${currentLoc.name}: ${bestDay.label} • ${b.windowText} (${p.phase.label})`;
-      document.getElementById('bestWindowDesc').innerHTML = `
-        ${p.wInfo.icon} ${p.tempF}°F (${p.precipProb}% rain) • ${p.swellFt} ft surf
-        <span class="pro-only"> @ ${p.periodSec}s ${p.swellDir} (${p.powerKW} kW/m)</span>
-        • Wind ${p.windMph} mph <span class="simple-only ${p.windFeel.color} font-semibold">${p.windFeel.label}</span><span class="pro-only">${p.windDir}</span>
-      `;
-      document.getElementById('bestWindowSimpleVerdict').textContent = cls.verdict;
-      document.getElementById('bestWindowGear').textContent = `Gear: ${cls.gear}`;
+      document.getElementById('bestWindowDesc').textContent = `${p.wInfo.icon} ${p.tempF}°F (${p.precipProb}% rain) • ${p.swellFt} ft @ ${p.periodSec}s ${p.swellDir} (${p.powerKW} kW/m) • Wind ${p.windMph} mph ${p.windDir}`;
       document.getElementById('bestWindowScore').textContent = `${b.avgScore}/100`;
 
       const badgeEl = document.getElementById('bestWindowBadge');
@@ -601,14 +708,9 @@
               <div class="font-semibold text-slate-900">${b.windowText}</div>
               <div class="flex flex-wrap items-center gap-1">
                 <span class="inline-block text-[9px] font-bold px-2 py-0.5 rounded-full badge-${cls.key}">${cls.label}</span>
-                <span class="simple-only inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-slate-200">${cls.gear}</span>
-                <span class="pro-only inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded ${p.phase.badge}">${p.phase.label}</span>
+                <span class="inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded ${p.phase.badge}">${p.phase.label}</span>
               </div>
-              <div class="simple-only text-slate-600 leading-snug pt-0.5">
-                ${p.swellFt} ft surf • ${p.windMph} mph <span class="${p.windFeel.color} font-semibold">${p.windFeel.short}</span><br/>
-                ${p.tempF}°F (${p.precipProb}% rain)
-              </div>
-              <div class="pro-only text-slate-600 leading-snug pt-0.5">
+              <div class="text-slate-600 leading-snug pt-0.5">
                 ${p.swellFt} ft @ ${p.periodSec}s • ${p.powerKW} kW/m<br/>
                 ${p.windMph} mph ${p.windDir} • ${p.tempF}°F (${p.precipProb}%)
               </div>
@@ -679,7 +781,7 @@
               callbacks: {
                 afterBody(items) {
                   const hr = day.hours[items[0].dataIndex];
-                  const lines = [`Phase: ${hr.phase.label}`, `Score: ${hr.score}/100 (${hr.label})`, `Weather: ${hr.wInfo.icon} ${hr.tempF}°F, ${hr.precipProb}% rain`, `Surf: ${hr.swellFt} ft${currentMode === 'pro' ? ` @ ${hr.periodSec}s ${hr.swellDir} (${hr.powerKW} kW/m)` : ''}`, `Wind: ${hr.windMph} mph ${currentMode === 'simple' ? hr.windFeel.label : hr.windDir}`];
+                  const lines = [`Phase: ${hr.phase.label}`, `Score: ${hr.score}/100 (${hr.label})`, `Weather: ${hr.wInfo.icon} ${hr.tempF}°F, ${hr.precipProb}% rain`, `Surf: ${hr.swellFt} ft @ ${hr.periodSec}s ${hr.swellDir} (${hr.powerKW} kW/m)`, `Wind: ${hr.windMph} mph ${hr.windDir}`];
                   if (hr.safetyReasons.length) lines.push(`⚠️ SAFETY: ${hr.safetyReasons.join(', ')}`);
                   if (hr.isHeavyRain) lines.push(`⚠️ CAUTION: Heavy rain`);
                   return lines;
@@ -710,7 +812,7 @@
           <div class="min-w-[46px] border rounded-lg py-1.5 px-1 ${color} ${hr.phase.key === 'LOW_SLACK' ? 'ring-2 ring-sky-400' : ''}">
             <div class="text-[10px] font-medium opacity-75">${lbl}</div>
             <div class="text-xs font-bold">${hr.windMph}</div>
-            <div class="text-[9px] font-medium"><span class="simple-only">${hr.windFeel.short}</span><span class="pro-only">${hr.windDir}</span></div>
+            <div class="text-[9px] font-medium">${hr.windDir}</div>
           </div>
         `;
       }).join('');
@@ -728,12 +830,9 @@
             ${hr.isHeavyRain ? `<span class="ml-1 inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Caution</span>` : ''}
           </td>
           <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">
-            ${hr.swellFt} ft<span class="pro-only"> @ ${hr.periodSec}s ${hr.swellDir} <span class="text-[11px] text-slate-500 ml-1">(${hr.powerKW} kW/m)</span></span>
+            ${hr.swellFt} ft @ ${hr.periodSec}s ${hr.swellDir} <span class="text-[11px] text-slate-500 ml-1">(${hr.powerKW} kW/m)</span>
           </td>
-          <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">
-            ${hr.windMph} mph <span class="simple-only ${hr.windFeel.color} font-semibold text-[11px]">${hr.windFeel.short}</span><span class="pro-only">${hr.windDir}</span>
-          </td>
-          <td class="py-2.5 px-3 simple-only font-semibold text-slate-700 whitespace-nowrap">${hr.gear}</td>
+          <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${hr.windMph} mph ${hr.windDir}</td>
           <td class="py-2.5 pl-3 whitespace-nowrap">
             <span class="font-bold text-slate-900 mr-1">${hr.score}</span>
             <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${hr.key}">${hr.label}</span>
@@ -756,6 +855,7 @@
     }
 
     function renderAll() {
+      renderSimpleMode();
       renderBestWindowBanner();
       renderCalendar();
       renderDayPills();
@@ -769,7 +869,11 @@
     });
 
     document.querySelectorAll('#modeSwitcher .mode-pill').forEach(btn => {
-      btn.addEventListener('click', () => { currentMode = btn.dataset.mode; syncModeToggle(); if (currentView === 'chart') renderCharts(); });
+      btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        syncModeToggle();
+        if (currentMode === 'pro' && currentView === 'chart') renderCharts();
+      });
     });
 
     renderStateTabs();
