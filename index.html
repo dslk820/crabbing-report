@@ -12,27 +12,10 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    .state-pill { transition: all 0.15s ease; }
-    .state-pill.active {
-      background-color: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
-    }
-    .tab-pill { transition: all 0.15s ease; }
-    .tab-pill.active {
-      background-color: #0c4a6e;
-      color: #ffffff;
-      border-color: #0c4a6e;
-    }
-    .filter-pill.active {
-      background-color: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
-    }
-    .view-pill.active {
-      background-color: #0c4a6e;
-      color: #ffffff;
-    }
+    .state-pill, .tab-pill, .view-pill { transition: all 0.15s ease; }
+    .state-pill.active { background-color: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .tab-pill.active { background-color: #0c4a6e; color: #ffffff; border-color: #0c4a6e; }
+    .view-pill.active { background-color: #0c4a6e; color: #ffffff; }
     .mini-bar-track {
       position: relative;
       height: 10px;
@@ -57,6 +40,11 @@
     .win-box-FISHABLE  { background-color: #fefce8; border-left: 4px solid #ca8a04; }
     .win-box-DIFFICULT { background-color: #fff7ed; border-left: 4px solid #ea580c; }
     .win-box-DONTGO    { background-color: #fef2f2; border-left: 4px solid #dc2626; }
+
+    .slack-row {
+      background-color: #eff6ff;
+      border-left: 3px solid #0284c7;
+    }
   </style>
 </head>
 <body class="p-3 sm:p-6">
@@ -67,7 +55,7 @@
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight">West Coast Surf Crabbing &amp; Fishing Forecast</h1>
         <p class="text-sky-100 text-xs sm:text-sm mt-1">
-          7-day outlook • 4-hour low slack windows (±2 hrs) • 6-factor score (0–100)
+          7-day hourly outlook • Low slack windows (±2 hrs) highlighted • 6-factor score (0–100)
         </p>
       </div>
       <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-3 py-1.5 rounded-full self-start sm:self-center">
@@ -76,40 +64,26 @@
       </span>
     </div>
 
-    <!-- Clean Region Selector: State -> Sub-Areas -->
+    <!-- Region Selector: State -> Sub-Areas + View Switcher -->
     <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3">
-      <div class="flex flex-wrap items-center gap-2" id="stateTabs"></div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="stateTabs"></div>
+        <div class="inline-flex bg-slate-100 p-1 rounded-full self-start sm:self-auto" id="viewSwitcher">
+          <button data-view="calendar" class="view-pill active text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-600">
+            7-Day Calendar
+          </button>
+          <button data-view="chart" class="view-pill text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-600">
+            Hourly View
+          </button>
+        </div>
+      </div>
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100" id="locationTabs"></div>
-    </div>
-
-    <!-- Controls Bar: Filters + View Switcher -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
-      <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
-        <button data-filter="all" class="filter-pill active text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">
-          All Low Slack (±2 hrs)
-        </button>
-        <button data-filter="weekend" class="filter-pill text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">
-          Weekends Only
-        </button>
-        <button data-filter="afterwork" class="filter-pill text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">
-          After Work (4 PM+)
-        </button>
-      </div>
-
-      <div class="inline-flex bg-slate-100 p-1 rounded-full self-start md:self-auto" id="viewSwitcher">
-        <button data-view="calendar" class="view-pill active text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-600">
-          7-Day Calendar
-        </button>
-        <button data-view="chart" class="view-pill text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-600">
-          Daily Chart
-        </button>
-      </div>
     </div>
 
     <!-- Best Window Highlight Banner -->
     <div id="bestWindowCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best 4-Hour Low Slack Window This Week</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Best Low Slack Window This Week</div>
         <div id="bestWindowTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">—</div>
         <div id="bestWindowDesc" class="text-xs sm:text-sm text-slate-600 mt-0.5">—</div>
       </div>
@@ -132,23 +106,23 @@
     <div id="calendarView" class="space-y-4">
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
         <div class="mb-4">
-          <h2 id="calendarTitle" class="text-base sm:text-lg font-bold text-slate-900">7-Day Surf Crabbing Calendar</h2>
+          <h2 id="calendarTitle" class="text-base sm:text-lg font-bold text-slate-900">7-Day Surf Forecast Calendar</h2>
           <p class="text-xs text-slate-500">
-            Only the highlighted <strong>4-hour low slack windows (±2 hrs)</strong> are rated—not the entire day. Click any day card to open its 24-hour chart.
+            Highlighted bands show the <strong>4-hour low slack windows (±2 hrs)</strong>. Click any day card to open its full 24-hour breakdown.
           </p>
         </div>
         <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
       </div>
     </div>
 
-    <!-- SECONDARY VIEW: DAILY CHART -->
+    <!-- SECONDARY VIEW: HOURLY CHART & 24-HOUR TABLE -->
     <div id="chartView" class="hidden space-y-5">
       <div class="flex flex-wrap gap-2" id="dayPills"></div>
 
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5">
         <div>
           <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
-          <p class="text-xs text-slate-500">Shaded bands highlight 4-hour low slack windows (±2 hrs around low tide). Hover or tap any hour for the full breakdown.</p>
+          <p class="text-xs text-slate-500">Shaded bands highlight 4-hour low slack windows (±2 hrs around low tide). Hover or tap any hour for details.</p>
         </div>
 
         <div class="relative h-56 sm:h-64 w-full">
@@ -163,28 +137,32 @@
         </div>
 
         <div>
-          <div class="text-xs font-semibold text-slate-600 mb-2">Wind Speed (mph) Every 2 Hours</div>
-          <div id="windStrip" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5 text-center"></div>
+          <div class="text-xs font-semibold text-slate-600 mb-2">Hourly Wind Speed (mph) — Scroll horizontally on mobile</div>
+          <div id="windStrip" class="flex gap-1.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-12 lg:overflow-visible text-center"></div>
         </div>
       </div>
 
+      <!-- 24-Hour Breakdown Table (Slack Tide Highlighted) -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <h3 class="text-base font-bold text-slate-900">4-Hour Low Slack Tide Windows (±2 hrs)</h3>
-        <p class="text-xs text-slate-500 mb-4">Showing matching AM &amp; PM low-tide windows across the next 7 days.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 id="hourlyTableTitle" class="text-base font-bold text-slate-900">Hourly Forecast Breakdown</h3>
+            <p class="text-xs text-slate-500">Blue-highlighted rows fall within a <strong>4-hour low slack tide window (±2 hrs)</strong>.</p>
+          </div>
+        </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                <th class="py-2.5 pr-3">Day &amp; Low Tide</th>
-                <th class="py-2.5 px-3">Window (±2 hrs)</th>
+                <th class="py-2.5 pr-3 pl-2">Hour</th>
+                <th class="py-2.5 px-3">Tide (ft)</th>
                 <th class="py-2.5 px-3">Swell &amp; Power</th>
                 <th class="py-2.5 px-3">Wind</th>
-                <th class="py-2.5 px-3">Score &amp; Rating</th>
-                <th class="py-2.5 pl-3">Recommendation</th>
+                <th class="py-2.5 pl-3">Score &amp; Rating</th>
               </tr>
             </thead>
-            <tbody id="windowsTableBody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="hourlyTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -228,12 +206,15 @@
       CA: {
         name: 'California',
         spots: [
-          { id: 'crescent',  name: 'Crescent City',               station: '9419750', lat: 41.7456, lon: -124.1836, facingDeg: 270 },
-          { id: 'humboldt',  name: 'Humboldt / Eureka',           station: '9418767', lat: 40.7667, lon: -124.2167, facingDeg: 290 },
-          { id: 'fortbragg', name: 'Fort Bragg',                  station: '9416841', lat: 38.9133, lon: -123.7083, facingDeg: 280 },
-          { id: 'bodega',    name: 'Bodega Bay',                  station: '9415020', lat: 37.9961, lon: -122.9769, facingDeg: 265 },
-          { id: 'sf',        name: 'San Francisco / Ocean Beach', station: '9414290', lat: 37.7599, lon: -122.5107, facingDeg: 270 },
-          { id: 'hmb',       name: 'Half Moon Bay',               station: '9414131', lat: 37.4981, lon: -122.4942, facingDeg: 255 }
+          { id: 'crescent',   name: 'Crescent City',               station: '9419750', lat: 41.7456, lon: -124.1836, facingDeg: 270 },
+          { id: 'humboldt',   name: 'Humboldt / Eureka',           station: '9418767', lat: 40.7667, lon: -124.2167, facingDeg: 290 },
+          { id: 'fortbragg',  name: 'Fort Bragg',                  station: '9416841', lat: 38.9133, lon: -123.7083, facingDeg: 280 },
+          { id: 'bodega',     name: 'Bodega Bay',                  station: '9415020', lat: 37.9961, lon: -122.9769, facingDeg: 265 },
+          { id: 'sf',         name: 'San Francisco / Ocean Beach', station: '9414290', lat: 37.7599, lon: -122.5107, facingDeg: 270 },
+          { id: 'hmb',        name: 'Half Moon Bay',               station: '9414131', lat: 37.4981, lon: -122.4942, facingDeg: 255 },
+          { id: 'santacruz',  name: 'Santa Cruz',                  station: '9413745', lat: 36.9617, lon: -122.0208, facingDeg: 205 },
+          { id: 'monterey',   name: 'Monterey',                    station: '9413450', lat: 36.6050, lon: -121.8883, facingDeg: 325 },
+          { id: 'portsanluis',name: 'Port San Luis',               station: '9412110', lat: 35.1683, lon: -120.7533, facingDeg: 200 }
         ]
       },
       OR: {
@@ -259,7 +240,6 @@
 
     let currentState = 'CA';
     let currentLoc = REGIONS.CA.spots[4]; // Default: San Francisco / Ocean Beach
-    let currentFilter = 'all';
     let currentView = 'calendar';         // Default: 7-Day Calendar
     let selectedDayIdx = 0;
     let forecastDays = [];
@@ -280,6 +260,11 @@
       h = ((h % 24) + 24) % 24;
       const ampm = h >= 12 ? 'PM' : 'AM';
       return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+    function formatHourLabel(h) {
+      if (h === 0) return '12 AM';
+      if (h === 12) return '12 PM';
+      return h > 12 ? `${h - 12} PM` : `${h} AM`;
     }
     function degToCompass(deg) {
       const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -342,9 +327,7 @@
 
       return {
         dateLabel: dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-        isWeekend: dateObj.getDay() === 0 || dateObj.getDay() === 6,
         isAM: peakHour < 12,
-        isAfterWork: endH >= 16,
         peakHour, peakHeight, startH, endH,
         windowText: `${formatTime12(startH)} – ${formatTime12(endH)}`,
         peakText: `${peakHeight.toFixed(1)} ft @ ${formatTime12(peakHour)}`,
@@ -395,7 +378,6 @@
           date: d,
           label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
           shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
-          isWeekend: d.getDay() === 0 || d.getDay() === 6,
           hourlyTide, hourlySwell: swell, hourlyPeriod: period, hourlySwellDir: swellDeg.map(degToCompass),
           hourlyPowerKW: powerKW, hourlyWind: wind, hourlyWindDir: windDeg.map(degToCompass), hourlyScores: scores,
           windows: lowTides.map(lt => buildWindowObj(d, lt.hour, lt.height, loc, hourly))
@@ -425,7 +407,7 @@
           fetch(marineUrl).then(r => r.json()),
           fetch(weatherUrl).then(r => r.json())
         ]);
-        if (!hiloRes.predictions || !hrRes.predictions || !marRes.hourly || !wxRes.hourly) throw new Error('Incomplete API');
+        if (!hiloRes.predictions || !marRes.hourly || !wxRes.hourly) throw new Error('Incomplete API');
 
         const days = [];
         for (let i = 0; i < 7; i++) {
@@ -442,7 +424,7 @@
 
           const hourlyTide = [], swell = [], period = [], swellDeg = [], powerKW = [], wind = [], windDeg = [], scores = [];
           for (let h = 0; h < 24; h++) {
-            const hrObj = hrRes.predictions.find(p => p.t === `${iso} ${String(h).padStart(2, '0')}:00`);
+            const hrObj = hrRes.predictions?.find(p => p.t === `${iso} ${String(h).padStart(2, '0')}:00`);
             hourlyTide.push(hrObj ? Number(parseFloat(hrObj.v).toFixed(2)) : 3.0);
 
             const gIdx = i * 24 + h;
@@ -462,7 +444,6 @@
             date: d,
             label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
             shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
-            isWeekend: d.getDay() === 0 || d.getDay() === 6,
             hourlyTide, hourlySwell: swell, hourlyPeriod: period, hourlySwellDir: swellDeg.map(degToCompass),
             hourlyPowerKW: powerKW, hourlyWind: wind, hourlyWindDir: windDeg.map(degToCompass), hourlyScores: scores,
             windows: dayLows.map(lt => buildWindowObj(d, lt.hour, lt.height, loc, hourly))
@@ -521,64 +502,35 @@
       });
     }
 
-    function getFilteredWindows() {
-      const list = [];
-      forecastDays.forEach((day, idx) => {
-        day.windows.forEach(w => {
-          if (currentFilter === 'weekend' && !w.isWeekend) return;
-          if (currentFilter === 'afterwork' && !w.isAfterWork) return;
-          list.push({ ...w, dayIdx: idx });
-        });
-      });
-      return list;
-    }
-
     function renderBestWindowBanner() {
-      const all = getFilteredWindows();
-      const titleEl = document.getElementById('bestWindowTitle');
-      const descEl = document.getElementById('bestWindowDesc');
-      const scoreEl = document.getElementById('bestWindowScore');
-      const badgeEl = document.getElementById('bestWindowBadge');
-
-      if (!all.length) {
-        titleEl.textContent = 'No low slack windows match this filter';
-        descEl.textContent = 'Try switching back to "All Low Slack (±2 hrs)" or check the 24-hour chart.';
-        scoreEl.textContent = '—/100';
-        badgeEl.textContent = 'NO MATCH';
-        badgeEl.className = 'inline-flex text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600';
-        return;
-      }
-
+      const all = [];
+      forecastDays.forEach((day, idx) => day.windows.forEach(w => all.push({ ...w, dayIdx: idx })));
+      if (!all.length) return;
       const best = [...all].sort((a, b) => b.score - a.score)[0];
-      titleEl.textContent = `${currentLoc.name}: ${best.dateLabel} • ${best.windowText}`;
-      descEl.textContent = `${best.swellFt} ft @ ${best.periodSec}s ${best.swellDir} (${best.powerKW} kW/m) • Wind ${best.windMph} mph ${best.windDir} — ${best.tip}`;
-      scoreEl.textContent = `${best.score}/100`;
+      document.getElementById('bestWindowTitle').textContent = `${currentLoc.name}: ${best.dateLabel} • ${best.windowText}`;
+      document.getElementById('bestWindowDesc').textContent = `${best.swellFt} ft @ ${best.periodSec}s ${best.swellDir} (${best.powerKW} kW/m) • Wind ${best.windMph} mph ${best.windDir} — ${best.tip}`;
+      document.getElementById('bestWindowScore').textContent = `${best.score}/100`;
+      const badgeEl = document.getElementById('bestWindowBadge');
       badgeEl.textContent = best.label;
       badgeEl.className = `inline-flex text-xs font-bold px-3 py-1 rounded-full badge-${best.key}`;
     }
 
     function renderCalendar() {
-      document.getElementById('calendarTitle').textContent = `7-Day Surf Crabbing Calendar — ${currentLoc.name} (${REGIONS[currentState].name})`;
+      document.getElementById('calendarTitle').textContent = `7-Day Surf Forecast Calendar — ${currentLoc.name} (${REGIONS[currentState].name})`;
       const grid = document.getElementById('calendarGrid');
 
       grid.innerHTML = forecastDays.map((day, idx) => {
-        const filteredWins = day.windows.filter(w => {
-          if (currentFilter === 'weekend' && !w.isWeekend) return false;
-          if (currentFilter === 'afterwork' && !w.isAfterWork) return false;
-          return true;
-        });
-
-        const barsHtml = filteredWins.map(w => {
+        const barsHtml = day.windows.map(w => {
           const left = (w.startH / 24) * 100;
           const width = Math.max(8, ((w.endH - w.startH) / 24) * 100);
           return `<div class="mini-bar-seg" style="left:${left}%;width:${width}%;background:${w.colorHex};"></div>`;
         }).join('');
 
-        const winsHtml = filteredWins.length
-          ? filteredWins.map(w => `
+        const winsHtml = day.windows.length
+          ? day.windows.map(w => `
               <div class="rounded-lg p-2.5 text-[11px] win-box-${w.key}">
                 <div class="flex items-center justify-between gap-1">
-                  <span class="font-bold text-slate-800">${w.isAM ? 'AM' : 'PM'}</span>
+                  <span class="font-bold text-slate-800">${w.isAM ? 'AM' : 'PM'} Slack</span>
                   <span class="font-black text-slate-900">${w.score}</span>
                 </div>
                 <div class="font-semibold text-slate-900 mt-0.5">${w.windowText}</div>
@@ -589,14 +541,11 @@
                 </div>
               </div>
             `).join('')
-          : `<div class="text-[11px] text-slate-400 italic py-4 text-center">No matching window</div>`;
+          : `<div class="text-[11px] text-slate-400 italic py-4 text-center">No low tide data</div>`;
 
         return `
           <div data-cal-day="${idx}" class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-2.5 cursor-pointer hover:border-sky-400 hover:shadow-xs transition">
-            <div class="flex items-center justify-between gap-1">
-              <div class="font-bold text-xs text-slate-900">${day.label}</div>
-              ${day.isWeekend ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">WKND</span>` : ''}
-            </div>
+            <div class="font-bold text-xs text-slate-900">${day.label}</div>
             <div>
               <div class="mini-bar-track">${barsHtml}</div>
               <div class="flex justify-between text-[9px] text-slate-400 mt-1">
@@ -640,7 +589,8 @@
       const day = forecastDays[selectedDayIdx];
       if (!day) return;
       document.getElementById('chartTitle').textContent = `24-Hour Tide, Wave Power & Wind — ${currentLoc.name} (${day.label})`;
-      const labels = Array.from({ length: 24 }, (_, h) => (h === 0 ? '12 AM' : h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`));
+      document.getElementById('hourlyTableTitle').textContent = `Hourly Forecast Breakdown — ${day.label}`;
+      const labels = Array.from({ length: 24 }, (_, h) => formatHourLabel(h));
 
       const slackBandsPlugin = {
         id: 'slackBands',
@@ -741,14 +691,16 @@
         }
       });
 
+      // Hourly 24-tile wind strip
       const windStrip = document.getElementById('windStrip');
       let stripHtml = '';
-      for (let h = 0; h < 24; h += 2) {
+      for (let h = 0; h < 24; h++) {
         const w = day.hourlyWind[h];
         const color = w > 18 ? 'bg-red-50 text-red-700 border-red-200' : w >= 10 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const isSlack = day.windows.some(win => h >= win.startH && h <= win.endH);
         const lbl = h === 0 ? '12a' : h === 12 ? '12p' : h > 12 ? `${h - 12}p` : `${h}a`;
         stripHtml += `
-          <div class="border rounded-lg py-1.5 px-1 ${color}">
+          <div class="min-w-[46px] border rounded-lg py-1.5 px-1 ${color} ${isSlack ? 'ring-2 ring-sky-400' : ''}">
             <div class="text-[10px] font-medium opacity-75">${lbl}</div>
             <div class="text-xs font-bold">${w}</div>
             <div class="text-[9px] font-medium">${day.hourlyWindDir[h]}</div>
@@ -756,44 +708,31 @@
         `;
       }
       windStrip.innerHTML = stripHtml;
-    }
 
-    function renderWindowsTable() {
-      const tbody = document.getElementById('windowsTableBody');
-      const rows = getFilteredWindows();
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No low slack windows match the selected filter.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows.map(w => `
-        <tr class="hover:bg-slate-50 cursor-pointer" data-jump-day="${w.dayIdx}">
-          <td class="py-3 pr-3 font-medium text-slate-900">
-            <div>${w.dateLabel}</div>
-            <div class="text-[11px] text-slate-500">Low Tide ${w.peakText}</div>
-          </td>
-          <td class="py-3 px-3 font-semibold text-slate-800 whitespace-nowrap">${w.windowText}</td>
-          <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
-            ${w.swellFt} ft @ ${w.periodSec}s ${w.swellDir}<br/>
-            <span class="text-[11px] text-slate-500">${w.powerKW} kW/m</span>
-          </td>
-          <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${w.windMph} mph ${w.windDir}</td>
-          <td class="py-3 px-3 whitespace-nowrap">
-            <span class="font-bold text-slate-900 mr-1">${w.score}</span>
-            <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${w.key}">${w.label}</span>
-          </td>
-          <td class="py-3 pl-3 text-slate-600 text-xs">${w.tip}</td>
-        </tr>
-      `).join('');
-
-      tbody.querySelectorAll('tr[data-jump-day]').forEach(tr => {
-        tr.addEventListener('click', () => {
-          selectedDayIdx = parseInt(tr.dataset.jumpDay, 10);
-          renderDayPills();
-          renderCharts();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-      });
+      // Hourly 24-row breakdown table with low slack highlighted
+      const tbody = document.getElementById('hourlyTableBody');
+      tbody.innerHTML = Array.from({ length: 24 }, (_, h) => {
+        const isSlack = day.windows.some(win => h >= win.startH && h <= win.endH);
+        const c = classifyScore(day.hourlyScores[h]);
+        return `
+          <tr class="${isSlack ? 'slack-row' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 pr-3 pl-2 font-semibold text-slate-900 whitespace-nowrap">
+              ${formatHourLabel(h)}
+              ${isSlack ? `<span class="ml-1.5 inline-block text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">Slack</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${day.hourlyTide[h].toFixed(1)} ft</td>
+            <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+              ${day.hourlySwell[h]} ft @ ${day.hourlyPeriod[h]}s ${day.hourlySwellDir[h]}
+              <span class="text-[11px] text-slate-500 ml-1">(${day.hourlyPowerKW[h]} kW/m)</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${day.hourlyWind[h]} mph ${day.hourlyWindDir[h]}</td>
+            <td class="py-2.5 pl-3 whitespace-nowrap">
+              <span class="font-bold text-slate-900 mr-1">${c.score}</span>
+              <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${c.key}">${c.label}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function syncViewToggle() {
@@ -809,20 +748,8 @@
       renderCalendar();
       renderDayPills();
       renderCharts();
-      renderWindowsTable();
       syncViewToggle();
     }
-
-    document.querySelectorAll('#filterPills .filter-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentFilter = btn.dataset.filter;
-        document.querySelectorAll('#filterPills .filter-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderBestWindowBanner();
-        renderCalendar();
-        renderWindowsTable();
-      });
-    });
 
     document.querySelectorAll('#viewSwitcher .view-pill').forEach(btn => {
       btn.addEventListener('click', () => {
