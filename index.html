@@ -39,6 +39,13 @@
     .badge-DIFFICULT { background-color: #ffedd5; color: #9a3412; }
     .badge-DONTGO    { background-color: #fee2e2; color: #991b1b; }
 
+    /* Color-matched standing-out reason tags */
+    .reason-EXCELLENT { background-color: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+    .reason-GOOD      { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .reason-FISHABLE  { background-color: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .reason-DIFFICULT { background-color: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+    .reason-DONTGO    { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
     .win-box-EXCELLENT { background-color: #f0fdf4; border-left: 4px solid #15803d; }
     .win-box-GOOD      { background-color: #f0fdf4; border-left: 4px solid #22c55e; }
     .win-box-FISHABLE  { background-color: #fefce8; border-left: 4px solid #ca8a04; }
@@ -103,15 +110,17 @@
     <!-- ======================== -->
     <div id="simpleContainer" class="simple-only space-y-4">
       <div id="simpleHeroCard" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-        <!-- Top Row: Day, Overall Best Window & Gear -->
+        <!-- Top Row: Day, Time-Anchored Verdict & Gear -->
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div class="space-y-1.5">
             <div id="simpleHeroDateLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Today</div>
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="simpleHeroBadge" class="inline-flex text-sm font-black px-3.5 py-1 rounded-full badge-GOOD">—</span>
-              <span id="simpleHeroScore" class="text-sm font-bold text-slate-600">—/100</span>
+              <span id="simpleHeroScope" class="inline-flex text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">—</span>
+              <span id="simpleHeroScore" class="text-sm font-bold text-slate-500">—/100</span>
             </div>
             <div id="simpleHeroVerdict" class="text-lg sm:text-xl font-bold text-slate-900 pt-1">—</div>
+            <div id="simpleHeroSubVerdict" class="text-xs sm:text-sm font-medium text-slate-600">—</div>
             <div id="simpleHeroAlerts" class="flex flex-wrap gap-1.5 pt-1"></div>
           </div>
 
@@ -143,7 +152,7 @@
         <div class="space-y-1.5 pt-1">
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
             <span>24-Hour Safety Strip</span>
-            <span class="text-[10px] font-medium">Green = Go • Yellow = Caution • Red = Avoid</span>
+            <span class="text-[10px] font-medium">Green = Go • Yellow = Caution • Orange = Tough • Red = Skip</span>
           </div>
           <div id="simpleColorBar" class="mini-bar-track h-3.5"></div>
           <div class="flex justify-between text-[10px] text-slate-400 font-medium">
@@ -175,7 +184,7 @@
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-900">Next 7 Days — Tap a day to check</h2>
-          <span class="text-[11px] text-slate-500">Shows best 4-hr window</span>
+          <span class="text-[11px] text-slate-500">Shows best 4-hr window &amp; scope</span>
         </div>
         <div id="simpleDayGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
       </div>
@@ -464,6 +473,26 @@
       };
     }
 
+    function getDayScope(day) {
+      const dayHrs = day.hours.slice(6, 22); // 6 AM to 10 PM
+      const unsafeCount = dayHrs.filter(h => h.score < 40 || h.safetyReasons.length > 0).length;
+      const toughCount = dayHrs.filter(h => h.score < 60).length;
+
+      if (day.bestBlock.avgScore < 40) {
+        return { tag: 'Unsafe all day', sub: 'Conditions stay hazardous across the day — stay off the surf.', badgeClass: 'bg-red-100 text-red-800 border-red-200' };
+      }
+      if (unsafeCount > 0) {
+        return { tag: 'Unsafe later', sub: 'Best window is manageable, but unsafe hours occur during this day.', badgeClass: 'bg-red-50 text-red-700 border-red-200' };
+      }
+      if (toughCount > 0) {
+        const amAvg = day.hours.slice(6, 12).reduce((s, h) => s + h.score, 0) / 6;
+        const pmAvg = day.hours.slice(12, 18).reduce((s, h) => s + h.score, 0) / 6;
+        const tag = amAvg >= 60 && pmAvg < 60 ? 'AM ok, PM rough' : pmAvg >= 60 && amAvg < 60 ? 'PM better' : 'Window only';
+        return { tag, sub: 'Conditions drop off outside the best 4-hour window.', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
+      }
+      return { tag: 'All day', sub: 'Conditions stay relatively steady throughout the daytime.', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+    }
+
     function getAvoidRanges(hours) {
       const ranges = [];
       let start = null;
@@ -488,27 +517,39 @@
       return { ranges, reasons: Array.from(reasonsSet).slice(0, 3) };
     }
 
-    // Plain-English top reason(s) for Caution / Tough / Skip time-of-day blocks
-    function getBlockCautionReason(hrs) {
-      const reasons = [];
+    // Tiered plain-English reasons matching Caution (Fishable) vs Tough (Difficult) vs Skip (Don't go)
+    function getTieredReason(hrs, tierKey) {
       const hasLightning = hrs.some(h => h.weatherCode >= 95);
       const maxPower = Math.max(...hrs.map(h => h.powerKW));
       const maxSwell = Math.max(...hrs.map(h => h.swellFt));
       const maxWind = Math.max(...hrs.map(h => h.windMph));
-      const maxPeriod = Math.max(...hrs.map(h => h.periodSec));
       const hasOnshore = hrs.some(h => h.windFeel.short === 'Onshore' && h.windMph >= 12);
       const hasHeavyRain = hrs.some(h => h.isHeavyRain);
 
-      if (hasLightning) reasons.push('Lightning');
-      if (maxPower >= 65) reasons.push('Heavy surge');
-      else if (maxSwell >= 5.5) reasons.push('Big surf');
-      else if (maxPeriod >= 14) reasons.push('Strong pull');
+      const tags = [];
+      if (hasLightning) tags.push('Lightning');
 
-      if (maxWind >= 20) reasons.push(hasOnshore ? 'Gusty onshore' : 'High wind');
-      else if (maxWind >= 13) reasons.push(hasOnshore ? 'Breezy onshore' : 'Breezy');
+      if (tierKey === 'DONTGO') {
+        if (maxPower >= 85 || maxSwell >= 7.5) tags.push('Dangerous surf / surge');
+        if (maxWind >= 24) tags.push(hasOnshore ? 'High onshore wind' : 'High wind (24+ mph)');
+        if (hasHeavyRain) tags.push('Heavy rain & cold');
+      } else if (tierKey === 'DIFFICULT') {
+        if (maxPower >= 55 || maxSwell >= 5.5) tags.push('Big surf / heavy pull');
+        if (maxWind >= 17) tags.push(hasOnshore ? 'Strong onshore wind' : 'Strong wind (17+ mph)');
+        if (hasHeavyRain) tags.push('Heavy rain & cold');
+      } else if (tierKey === 'FISHABLE') {
+        if (maxPower >= 30 || maxSwell >= 3.8) tags.push('Moderate swell');
+        if (maxWind >= 11) tags.push(hasOnshore ? 'Light onshore chop' : 'Light breeze');
+        if (hasHeavyRain) tags.push('Wet / slippery');
+      }
 
-      if (hasHeavyRain) reasons.push('Heavy rain');
-      return reasons.slice(0, 2).join(' & ');
+      if (tags.length === 0 && (tierKey === 'FISHABLE' || tierKey === 'DIFFICULT' || tierKey === 'DONTGO')) {
+        if (tierKey === 'FISHABLE') tags.push('Moderate swell');
+        if (tierKey === 'DIFFICULT') tags.push('Rough conditions');
+        if (tierKey === 'DONTGO') tags.push('Unsafe surf');
+      }
+
+      return tags.slice(0, 2).join(' • ');
     }
 
     function buildFallbackData(loc) {
@@ -675,13 +716,27 @@
       const day = forecastDays[selectedDayIdx];
       if (!day) return;
       const b = day.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
+      const scope = getDayScope(day);
 
       document.getElementById('simpleHeroDateLabel').textContent = `${selectedDayIdx === 0 ? 'Today • ' : ''}${day.label} • ${currentLoc.name}`;
       const badgeEl = document.getElementById('simpleHeroBadge');
       badgeEl.textContent = cls.label;
       badgeEl.className = `inline-flex text-sm font-black px-3.5 py-1 rounded-full badge-${cls.key}`;
+
+      const scopeEl = document.getElementById('simpleHeroScope');
+      scopeEl.textContent = scope.tag;
+      scopeEl.className = `inline-flex text-xs font-bold px-2.5 py-1 rounded-full border ${scope.badgeClass}`;
+
       document.getElementById('simpleHeroScore').textContent = `${b.avgScore}/100`;
-      document.getElementById('simpleHeroVerdict').textContent = cls.verdict;
+
+      // Time-anchored main headline
+      if (b.avgScore < 40) {
+        document.getElementById('simpleHeroVerdict').textContent = `Skip ${selectedDayIdx === 0 ? 'today' : day.shortDay} — unsafe conditions`;
+      } else {
+        document.getElementById('simpleHeroVerdict').textContent = `${cls.label} from ${b.windowText}`;
+      }
+      document.getElementById('simpleHeroSubVerdict').textContent = `${cls.verdict} ${scope.sub}`;
+
       document.getElementById('simpleHeroWindow').textContent = b.windowText;
       document.getElementById('simpleHeroGear').textContent = cls.gear;
 
@@ -718,7 +773,7 @@
         avoidBanner.classList.add('hidden');
       }
 
-      // 2. Morning / Afternoon / Evening Blocks WITH plain-English Caution / Tough reasons
+      // 2. Morning / Afternoon / Evening Blocks WITH color-matched standing-out reason tags
       const blocks = [
         { name: 'Morning',   sub: '6 AM – 12 PM', hrs: day.hours.slice(6, 12) },
         { name: 'Afternoon', sub: '12 PM – 6 PM', hrs: day.hours.slice(12, 18) },
@@ -730,20 +785,20 @@
         const minHr = Math.min(...blk.hrs.map(x => x.score));
         const bCls = minHr < 40 ? classifyScore(minHr) : classifyScore(avg);
         const showReason = bCls.key === 'FISHABLE' || bCls.key === 'DIFFICULT' || bCls.key === 'DONTGO';
-        const reason = showReason ? getBlockCautionReason(blk.hrs) : '';
+        const reason = showReason ? getTieredReason(blk.hrs, bCls.key) : '';
         return `
-          <div class="rounded-xl p-3 border border-slate-200 bg-white flex items-start justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-900">${blk.name}</div>
-              <div class="text-[10px] text-slate-500">${blk.sub}</div>
-              ${reason ? `<div class="text-[11px] font-medium text-slate-600 mt-1">${reason}</div>` : ''}
-            </div>
-            <div class="text-right shrink-0">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full badge-${bCls.key}">
+          <div class="rounded-xl p-3 border border-slate-200 bg-white flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-900">${blk.name}</div>
+                <div class="text-[10px] text-slate-500">${blk.sub}</div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full badge-${bCls.key} shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full" style="background:${bCls.colorHex};"></span>
                 ${bCls.simpleLabel} (${bCls.label})
               </span>
             </div>
+            ${reason ? `<div class="text-[11px] font-bold px-2 py-1 rounded-lg reason-${bCls.key}">${reason}</div>` : `<div class="text-[11px] font-semibold text-emerald-700">Calm &amp; manageable</div>`}
           </div>
         `;
       }).join('');
@@ -753,11 +808,11 @@
         `<div class="mini-bar-hour" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.label}"></div>`
       ).join('');
 
-      // 4. Clean 7-Day Tap Strip
+      // 4. Clean 7-Day Tap Strip with scope tag
       const grid = document.getElementById('simpleDayGrid');
       grid.innerHTML = forecastDays.map((d, idx) => {
         const db = d.bestBlock, dp = db.peakHour, dcls = classifyScore(db.avgScore);
-        const hasUnsafe = d.hours.some(h => h.score < 40 || h.safetyReasons.length > 0);
+        const dscope = getDayScope(d);
         const isSelected = idx === selectedDayIdx;
         return `
           <button data-simple-day="${idx}" class="text-left rounded-xl p-3 border transition ${isSelected ? 'border-sky-700 bg-sky-50 ring-2 ring-sky-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
@@ -768,8 +823,8 @@
             <div class="text-[11px] text-slate-500 mt-0.5">${db.windowText}</div>
             <div class="flex flex-wrap items-center gap-1 mt-2">
               <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full badge-${dcls.key}">${dcls.label}</span>
-              ${hasUnsafe ? `<span class="text-[9px] font-bold text-red-700" title="Some unsafe hours during this day">⚠️</span>` : ''}
             </div>
+            <div class="text-[10px] font-semibold text-slate-600 mt-1">${dscope.tag}</div>
           </button>
         `;
       }).join('');
