@@ -26,7 +26,10 @@
       display: flex;
     }
     .mini-bar-hour { flex: 1; height: 100%; position: relative; }
-    .mini-bar-hour.is-past { opacity: 0.3; }
+    .mini-bar-hour.is-past {
+      background-color: #cbd5e1 !important;
+      opacity: 0.65;
+    }
     .slack-tick-low {
       position: absolute;
       top: 0; bottom: 0; width: 2px;
@@ -877,7 +880,7 @@
         const barHtml = day.hours.map(hr => {
           const isLowTick = day.dayLows.some(l => Math.round(l.hour) === hr.h);
           const isPast = idx === 0 && hr.h < nowH;
-          return `<div class="mini-bar-hour ${isPast ? 'is-past' : ''}" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.score} (${hr.label})">${isLowTick ? '<div class="slack-tick-low"></div>' : ''}</div>`;
+          return `<div class="mini-bar-hour ${isPast ? 'is-past' : ''}" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${isPast ? 'Passed' : `${hr.score} (${hr.label})`}">${isLowTick ? '<div class="slack-tick-low"></div>' : ''}</div>`;
         }).join('');
 
         return `
