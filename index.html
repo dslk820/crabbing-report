@@ -106,12 +106,10 @@
     <!-- SIMPLE MODE (BEGINNERS)  -->
     <!-- ======================== -->
     <div id="simpleContainer" class="simple-only space-y-3">
-      <!-- 1. 7-Day Tap Strip FIRST -->
       <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
         <div id="simpleDayGrid" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible"></div>
       </div>
 
-      <!-- 2. Selected Day Daily Detail Card -->
       <div id="simpleHeroCard" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div class="space-y-1">
@@ -207,10 +205,32 @@
         </div>
       </div>
 
-      <!-- DETAILS VIEW 2: HOURLY TABLE & CHARTS -->
+      <!-- DETAILS VIEW 2: HOURLY CHARTS FIRST, THEN TABLE -->
       <div id="chartView" class="hidden space-y-4">
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="dayPills"></div>
+        <!-- Color-coded Date Pills with Mini 24-Hr Strip -->
+        <div class="bg-white border border-slate-200 rounded-xl p-2 sm:p-2.5 shadow-xs">
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible" id="dayPills"></div>
+        </div>
 
+        <!-- 1. CHARTS ON TOP (Tide, Wave Power, Wind) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-4">
+          <h2 id="chartTitle" class="text-sm sm:text-base font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
+          <div class="relative h-52 sm:h-60 w-full">
+            <canvas id="tideChart"></canvas>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Power (kW/m)</div>
+            <div class="relative h-32 sm:h-40 w-full">
+              <canvas id="powerChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-1.5">Wind (mph)</div>
+            <div id="windStrip" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:grid lg:grid-cols-12 lg:overflow-visible text-center"></div>
+          </div>
+        </div>
+
+        <!-- 2. HOURLY TABLE BELOW CHARTS -->
         <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs">
           <div class="mb-3">
             <h3 id="hourlyTableTitle" class="text-sm sm:text-base font-bold text-slate-900">Hourly Forecast Breakdown</h3>
@@ -230,23 +250,6 @@
               </thead>
               <tbody id="hourlyTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
-          </div>
-        </div>
-
-        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-4">
-          <h2 id="chartTitle" class="text-sm sm:text-base font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
-          <div class="relative h-52 sm:h-60 w-full">
-            <canvas id="tideChart"></canvas>
-          </div>
-          <div>
-            <div class="text-xs font-semibold text-slate-600 mb-1.5">Wave Power (kW/m)</div>
-            <div class="relative h-32 sm:h-40 w-full">
-              <canvas id="powerChart"></canvas>
-            </div>
-          </div>
-          <div>
-            <div class="text-xs font-semibold text-slate-600 mb-1.5">Wind (mph)</div>
-            <div id="windStrip" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:grid lg:grid-cols-12 lg:overflow-visible text-center"></div>
           </div>
         </div>
       </div>
@@ -433,7 +436,6 @@
       const nowH = isToday ? new Date().getHours() : 0;
       const startMin = isToday ? Math.min(nowH, 23) : 0;
 
-      // If late at night today (< 4 hours remaining), mark day passed
       if (isToday && startMin > 20) {
         const lastHr = hours[Math.min(startMin, 23)];
         return {
@@ -746,7 +748,7 @@
 
       document.getElementById('simpleHeroScore').textContent = b.passed ? '' : `${b.avgScore}/100`;
       if (b.passed) {
-        document.getElementById('simpleHeroVerdict').textContent = 'Today\'s fishing windows have passed';
+        document.getElementById('simpleHeroVerdict').textContent = "Today's fishing windows have passed";
         document.getElementById('simpleHeroSubVerdict').textContent = 'Tap tomorrow in the strip above to plan your next trip.';
       } else if (b.avgScore < 40) {
         document.getElementById('simpleHeroVerdict').textContent = `Skip ${isToday ? 'today' : day.shortDay} — unsafe conditions`;
@@ -899,15 +901,36 @@
       });
     }
 
+    // Color-coded Date Pills with mini 24-hour color strip
     function renderDayPills() {
       const container = document.getElementById('dayPills');
-      container.innerHTML = forecastDays.map((day, idx) => `
-        <button data-day="${idx}" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${idx === selectedDayIdx ? 'bg-sky-900 text-white border-sky-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-          ${idx === 0 ? 'Today' : `${day.shortDay} ${day.date.getDate()}`}
-        </button>
-      `).join('');
+      const nowH = new Date().getHours();
+
+      container.innerHTML = forecastDays.map((day, idx) => {
+        const isSelected = idx === selectedDayIdx;
+        const barHtml = day.hours.map(hr => {
+          const isPast = idx === 0 && hr.h < nowH;
+          return `<div class="mini-bar-hour ${isPast ? 'is-past' : ''}" style="background:${hr.colorHex};"></div>`;
+        }).join('');
+
+        return `
+          <button data-day="${idx}" class="min-w-[82px] lg:min-w-0 shrink-0 rounded-xl px-2.5 py-1.5 border text-left transition ${isSelected ? 'bg-sky-50 border-sky-600 ring-2 ring-sky-200' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-1 text-[11px] font-bold ${isSelected ? 'text-sky-900' : 'text-slate-700'}">
+              <span>${idx === 0 ? 'Today' : `${day.shortDay} ${day.date.getDate()}`}</span>
+            </div>
+            <div class="flex h-2 rounded-full overflow-hidden mt-1 bg-slate-200">
+              ${barHtml}
+            </div>
+          </button>
+        `;
+      }).join('');
+
       container.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => { selectedDayIdx = parseInt(btn.dataset.day, 10); renderDayPills(); renderCharts(); });
+        btn.addEventListener('click', () => {
+          selectedDayIdx = parseInt(btn.dataset.day, 10);
+          renderDayPills();
+          renderCharts();
+        });
       });
     }
 
