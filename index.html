@@ -66,20 +66,27 @@
 
     <!-- COMPACT TOP CONTROL BAR -->
     <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-2">
-      <!-- Row 1: Simple/Details (Top Left, Blue Active) + State Pills + Live Dot -->
+      <!-- Brand Row -->
+      <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+        <a href="https://YOUR-FISHERNOMICS-STORE.com" target="_blank" rel="noopener"
+           class="text-xs sm:text-sm font-black tracking-tight text-sky-900 hover:text-sky-600 transition flex items-center gap-1.5">
+          <span>Fishernomics</span>
+          <span class="text-[10px] font-semibold text-slate-400">↗</span>
+        </a>
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500" title="Data status">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        </span>
+      </div>
+
+      <!-- Row 1: Simple/Details (Top Left, Blue Active) + State Pills -->
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="inline-flex bg-slate-100 p-0.5 rounded-full border border-slate-200" id="modeSwitcher">
-            <button data-mode="simple" class="mode-pill active text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full text-slate-600">
-              Simple
-            </button>
-            <button data-mode="details" class="mode-pill text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full text-slate-600">
-              Details
-            </button>
-          </div>
-          <span id="dataSourceBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500" title="Data status">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          </span>
+        <div class="inline-flex bg-slate-100 p-0.5 rounded-full border border-slate-200 shrink-0" id="modeSwitcher">
+          <button data-mode="simple" class="mode-pill active text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full text-slate-600">
+            Simple
+          </button>
+          <button data-mode="details" class="mode-pill text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full text-slate-600">
+            Details
+          </button>
         </div>
 
         <div class="flex items-center gap-1.5" id="stateTabs"></div>
@@ -207,12 +214,10 @@
 
       <!-- DETAILS VIEW 2: HOURLY CHARTS FIRST, THEN TABLE -->
       <div id="chartView" class="hidden space-y-4">
-        <!-- Color-coded Date Pills with Mini 24-Hr Strip -->
         <div class="bg-white border border-slate-200 rounded-xl p-2 sm:p-2.5 shadow-xs">
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible" id="dayPills"></div>
         </div>
 
-        <!-- 1. CHARTS ON TOP (Tide, Wave Power, Wind) -->
         <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-4">
           <h2 id="chartTitle" class="text-sm sm:text-base font-bold text-slate-900">24-Hour Tide, Wave Power &amp; Wind</h2>
           <div class="relative h-52 sm:h-60 w-full">
@@ -230,7 +235,6 @@
           </div>
         </div>
 
-        <!-- 2. HOURLY TABLE BELOW CHARTS -->
         <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs">
           <div class="mb-3">
             <h3 id="hourlyTableTitle" class="text-sm sm:text-base font-bold text-slate-900">Hourly Forecast Breakdown</h3>
@@ -279,8 +283,11 @@
       </details>
     </div>
 
-    <footer class="text-center text-[10px] text-slate-400 pb-3">
-      NOAA Tides &amp; Currents • Open-Meteo Marine &amp; Weather. Always verify beach safety &amp; local regulations.
+    <footer class="text-center text-[10px] text-slate-400 pb-3 space-y-1">
+      <div>
+        Powered by <a href="https://YOUR-FISHERNOMICS-STORE.com" target="_blank" rel="noopener" class="font-bold text-sky-700 hover:underline">Fishernomics</a>
+      </div>
+      <div>NOAA Tides &amp; Currents • Open-Meteo Marine &amp; Weather. Always verify beach safety &amp; local regulations.</div>
     </footer>
 
   </div>
@@ -327,8 +334,13 @@
       }
     };
 
-    let currentState = 'CA';
-    let currentLoc = REGIONS.CA.spots[6]; // Default: SF Ocean Beach / Fort Funston
+    const savedState = localStorage.getItem('fishernomics_state');
+    let currentState = (savedState && REGIONS[savedState]) ? savedState : 'CA';
+
+    const savedLocId = localStorage.getItem('fishernomics_loc');
+    let currentLoc = REGIONS[currentState].spots.find(l => l.id === savedLocId)
+      || (currentState === 'CA' ? REGIONS.CA.spots[6] : REGIONS[currentState].spots[0]);
+
     let currentView = 'calendar';
     let currentMode = localStorage.getItem('fishernomics_mode') === 'details' ? 'details' : 'simple';
     let selectedDayIdx = 0;
@@ -659,10 +671,10 @@
           });
         }
         forecastDays = days;
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden sm:inline">Live</span>`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Live</span>`;
       } catch (err) {
         forecastDays = buildFallbackData(loc);
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="hidden sm:inline">Preview</span>`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Preview</span>`;
       }
 
       selectedDayIdx = Math.min(selectedDayIdx, forecastDays.length - 1);
@@ -680,7 +692,10 @@
         btn.addEventListener('click', () => {
           const next = btn.dataset.state;
           if (next !== currentState) {
-            currentState = next; currentLoc = REGIONS[currentState].spots[0];
+            currentState = next;
+            currentLoc = REGIONS[currentState].spots[0];
+            localStorage.setItem('fishernomics_state', currentState);
+            localStorage.setItem('fishernomics_loc', currentLoc.id);
             renderStateTabs(); renderLocationSelect(); loadLocationData(currentLoc);
           }
         });
@@ -698,6 +713,8 @@
       const found = REGIONS[currentState].spots.find(l => l.id === e.target.value);
       if (found && found.id !== currentLoc.id) {
         currentLoc = found;
+        localStorage.setItem('fishernomics_state', currentState);
+        localStorage.setItem('fishernomics_loc', currentLoc.id);
         loadLocationData(currentLoc);
       }
     });
@@ -901,7 +918,6 @@
       });
     }
 
-    // Color-coded Date Pills with mini 24-hour color strip
     function renderDayPills() {
       const container = document.getElementById('dayPills');
       const nowH = new Date().getHours();
