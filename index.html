@@ -7,14 +7,61 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    /* Soft Coastal Mist (Default Light Theme) */
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background-color: #f8fafc;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f1f5f9 260px, #f8fafc 100%);
+      background-attachment: fixed;
       color: #0f172a;
+      transition: background 0.2s ease, color 0.2s ease;
     }
-    .state-pill, .view-pill, .mode-pill { transition: all 0.15s ease; }
+
+    /* Dark Mode Overrides */
+    body.theme-dark {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    body.theme-dark .bg-white { background-color: #1e293b !important; }
+    body.theme-dark .bg-slate-50 { background-color: #0f172a !important; }
+    body.theme-dark .bg-slate-100 { background-color: #334155 !important; }
+    body.theme-dark .border-slate-200 { border-color: #334155 !important; }
+    body.theme-dark .border-slate-100 { border-color: #293548 !important; }
+    body.theme-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #293548 !important; }
+    body.theme-dark .text-slate-900 { color: #f8fafc !important; }
+    body.theme-dark .text-slate-800 { color: #e2e8f0 !important; }
+    body.theme-dark .text-slate-700 { color: #cbd5e1 !important; }
+    body.theme-dark .text-slate-600 { color: #94a3b8 !important; }
+    body.theme-dark .text-slate-500 { color: #94a3b8 !important; }
+    body.theme-dark .text-slate-400 { color: #64748b !important; }
+    body.theme-dark .text-sky-900 { color: #38bdf8 !important; }
+    body.theme-dark .text-sky-700 { color: #7dd3fc !important; }
+    body.theme-dark .hover\:bg-slate-50:hover { background-color: #293548 !important; }
+    body.theme-dark .hover\:bg-slate-100:hover { background-color: #475569 !important; }
+    body.theme-dark select#locationSelect {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.theme-dark .low-slack-row { background-color: rgba(2, 132, 199, 0.16) !important; }
+    body.theme-dark .high-slack-row { background-color: rgba(99, 102, 241, 0.16) !important; }
+    body.theme-dark .sticky-hour-default { background-color: #1e293b !important; }
+    body.theme-dark .sticky-hour-low { background-color: #16304d !important; }
+    body.theme-dark .sticky-hour-high { background-color: #242952 !important; }
+    body.theme-dark .win-box-EXCELLENT { background-color: rgba(21, 128, 61, 0.15) !important; }
+    body.theme-dark .win-box-GOOD      { background-color: rgba(34, 197, 94, 0.15) !important; }
+    body.theme-dark .win-box-FISHABLE  { background-color: rgba(202, 138, 4, 0.15) !important; }
+    body.theme-dark .win-box-DIFFICULT { background-color: rgba(234, 88, 12, 0.15) !important; }
+    body.theme-dark .win-box-DONTGO    { background-color: rgba(220, 38, 38, 0.15) !important; }
+    body.theme-dark .bg-sky-50 { background-color: rgba(2, 132, 199, 0.18) !important; }
+    body.theme-dark .bg-red-50 { background-color: rgba(220, 38, 38, 0.18) !important; }
+    body.theme-dark .text-red-900 { color: #fecaca !important; }
+    body.theme-dark .border-red-200 { border-color: rgba(248, 113, 113, 0.4) !important; }
+
+    .state-pill, .view-pill, .mode-pill, .theme-btn { transition: all 0.15s ease; }
     .state-pill.active { background-color: #0f172a; color: #ffffff; border-color: #0f172a; }
+    body.theme-dark .state-pill.active { background-color: #0284c7; border-color: #0284c7; color: #ffffff; }
     .view-pill.active { background-color: #0c4a6e; color: #ffffff; }
+    body.theme-dark .view-pill.active { background-color: #0284c7; color: #ffffff; }
     .mode-pill.active { background-color: #0284c7; color: #ffffff; box-shadow: 0 1px 2px rgba(2, 132, 199, 0.25); }
 
     .mini-bar-track {
@@ -25,16 +72,22 @@
       overflow: hidden;
       display: flex;
     }
+    body.theme-dark .mini-bar-track { background: #334155; }
     .mini-bar-hour { flex: 1; height: 100%; position: relative; }
     .mini-bar-hour.is-past {
       background-color: #cbd5e1 !important;
       opacity: 0.65;
+    }
+    body.theme-dark .mini-bar-hour.is-past {
+      background-color: #475569 !important;
+      opacity: 0.55;
     }
     .slack-tick-low {
       position: absolute;
       top: 0; bottom: 0; width: 2px;
       background: #0f172a; opacity: 0.75; z-index: 5;
     }
+    body.theme-dark .slack-tick-low { background: #f8fafc; }
 
     .badge-EXCELLENT { background-color: #bbf7d0; color: #14532d; }
     .badge-GOOD      { background-color: #dcfce7; color: #166534; }
@@ -57,6 +110,10 @@
     .low-slack-row  { background-color: #eff6ff; border-left: 3px solid #0284c7; }
     .high-slack-row { background-color: #eef2ff; border-left: 3px solid #6366f1; }
 
+    .sticky-hour-default { background-color: #ffffff; }
+    .sticky-hour-low     { background-color: #eff6ff; }
+    .sticky-hour-high    { background-color: #eef2ff; }
+
     body.mode-simple .details-only { display: none !important; }
     body.mode-details .simple-only { display: none !important; }
 
@@ -71,14 +128,21 @@
     <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-2">
       <!-- Brand Row -->
       <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-        <a href="https://FISHERNOMICS.com" target="_blank" rel="noopener"
+        <a href="https://fishernomics.com" target="_blank" rel="noopener"
            class="text-xs sm:text-sm font-black tracking-tight text-sky-900 hover:text-sky-600 transition flex items-center gap-1.5">
           <span>Fishernomics</span>
           <span class="text-[10px] font-semibold text-slate-400">↗</span>
         </a>
-        <span id="dataSourceBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500" title="Data status">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        </span>
+        <div class="flex items-center gap-2.5">
+          <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode"
+            class="theme-btn text-[11px] font-semibold px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel" class="hidden sm:inline">Dark</span>
+          </button>
+          <span id="dataSourceBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500" title="Data status">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          </span>
+        </div>
       </div>
 
       <!-- Row 1: Simple/Details (Top Left, Blue Active) + State Pills -->
@@ -248,7 +312,7 @@
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr class="border-b border-slate-200 text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-500">
-                  <th class="py-2 pr-2 pl-2 sticky left-0 bg-white z-10">Hour</th>
+                  <th class="py-2 pr-2 pl-2 sticky left-0 sticky-hour-default z-10">Hour</th>
                   <th class="py-2 px-2">Tide</th>
                   <th class="py-2 px-2">Surf &amp; Wind</th>
                   <th class="py-2 px-2 hidden sm:table-cell">Weather</th>
@@ -288,7 +352,7 @@
 
     <footer class="text-center text-[10px] text-slate-400 pb-3 space-y-1">
       <div>
-        Powered by <a href="https://YOUR-FISHERNOMICS-STORE.com" target="_blank" rel="noopener" class="font-bold text-sky-700 hover:underline">Fishernomics</a>
+        Powered by <a href="https://fishernomics.com" target="_blank" rel="noopener" class="font-bold text-sky-700 hover:underline">Fishernomics</a>
       </div>
       <div>NOAA Tides &amp; Currents • Open-Meteo Marine &amp; Weather. Always verify beach safety &amp; local regulations.</div>
     </footer>
@@ -337,9 +401,9 @@
       }
     };
 
+    let currentTheme = localStorage.getItem('fishernomics_theme') === 'dark' ? 'dark' : 'light';
     const savedState = localStorage.getItem('fishernomics_state');
     let currentState = (savedState && REGIONS[savedState]) ? savedState : 'CA';
-
     const savedLocId = localStorage.getItem('fishernomics_loc');
     let currentLoc = REGIONS[currentState].spots.find(l => l.id === savedLocId)
       || (currentState === 'CA' ? REGIONS.CA.spots[6] : REGIONS[currentState].spots[0]);
@@ -350,6 +414,20 @@
     let forecastDays = [];
     let tideChartInstance = null;
     let powerChartInstance = null;
+
+    function syncTheme() {
+      const isDark = currentTheme === 'dark';
+      document.body.classList.toggle('theme-dark', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('fishernomics_theme', currentTheme);
+      syncTheme();
+      if (forecastDays.length) renderCharts();
+    });
 
     function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
     function formatDateYMD(d) {
@@ -956,20 +1034,24 @@
     function renderCharts() {
       const day = forecastDays[selectedDayIdx];
       if (!day) return;
+      const isDark = currentTheme === 'dark';
+      const gridColor = isDark ? '#334155' : '#f1f5f9';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
       document.getElementById('chartTitle').textContent = `24-Hour Charts — ${day.label}`;
       document.getElementById('hourlyTableTitle').textContent = `Hourly Breakdown — ${day.label}`;
       const labels = day.hours.map(hr => formatHourLabel(hr.h));
 
       document.getElementById('hourlyTableBody').innerHTML = day.hours.map(hr => {
-        const stickyBg = hr.phase.key === 'LOW_SLACK'
-          ? 'bg-sky-50'
+        const stickyCls = hr.phase.key === 'LOW_SLACK'
+          ? 'sticky-hour-low'
           : hr.phase.key === 'HIGH_SLACK'
-            ? 'bg-indigo-50'
-            : 'bg-white';
+            ? 'sticky-hour-high'
+            : 'sticky-hour-default';
 
         return `
           <tr class="${hr.phase.rowClass || 'hover:bg-slate-50'}">
-            <td class="py-2 pr-2 pl-2 font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg} z-10">
+            <td class="py-2 pr-2 pl-2 font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyCls} z-10">
               ${formatHourLabel(hr.h)}
             </td>
             <td class="py-2 px-2 whitespace-nowrap">
@@ -1005,9 +1087,9 @@
           day.dayLows.forEach(l => {
             const xStart = scales.x.getPixelForValue(Math.max(0, l.hour - 1.5));
             const xEnd = scales.x.getPixelForValue(Math.min(23, l.hour + 1.5));
-            ctx.fillStyle = 'rgba(2, 132, 199, 0.10)';
+            ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.10)';
             ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
-            ctx.fillStyle = '#0369a1';
+            ctx.fillStyle = isDark ? '#7dd3fc' : '#0369a1';
             ctx.font = '700 10px -apple-system, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('Low Slack', (xStart + xEnd) / 2, chartArea.top + 13);
@@ -1019,7 +1101,7 @@
       if (tideChartInstance) tideChartInstance.destroy();
       tideChartInstance = new Chart(document.getElementById('tideChart').getContext('2d'), {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Tide (ft)', data: day.hours.map(hr => hr.tide), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.08)', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 2, pointHoverRadius: 5 }] },
+        data: { labels, datasets: [{ label: 'Tide (ft)', data: day.hours.map(hr => hr.tide), borderColor: isDark ? '#38bdf8' : '#0284c7', backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 2, pointHoverRadius: 5 }] },
         options: {
           responsive: true, maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
@@ -1037,7 +1119,10 @@
               }
             }
           },
-          scales: { y: { title: { display: true, text: 'Tide (ft)', font: { size: 11 } }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } } }
+          scales: {
+            y: { title: { display: true, text: 'Tide (ft)', color: tickColor, font: { size: 11 } }, grid: { color: gridColor }, ticks: { color: tickColor } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, color: tickColor, font: { size: 10 } } }
+          }
         },
         plugins: [slackBandsPlugin]
       });
@@ -1045,11 +1130,14 @@
       if (powerChartInstance) powerChartInstance.destroy();
       powerChartInstance = new Chart(document.getElementById('powerChart').getContext('2d'), {
         type: 'bar',
-        data: { labels, datasets: [{ label: 'Wave Power (kW/m)', data: day.hours.map(hr => hr.powerKW), backgroundColor: day.hours.map(hr => hr.colorHex + 'b3'), borderRadius: 4 }] },
+        data: { labels, datasets: [{ label: 'Wave Power (kW/m)', data: day.hours.map(hr => hr.powerKW), backgroundColor: day.hours.map(hr => hr.colorHex + 'cc'), borderRadius: 4 }] },
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { display: false }, tooltip: { callbacks: { label(ctx) { const hr = day.hours[ctx.dataIndex]; return `Power: ${hr.powerKW} kW/m • Swell: ${hr.swellFt} ft @ ${hr.periodSec}s ${hr.swellDir}`; } } } },
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'kW/m', font: { size: 11 } }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } } }
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'kW/m', color: tickColor, font: { size: 11 } }, grid: { color: gridColor }, ticks: { color: tickColor } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, color: tickColor, font: { size: 10 } } }
+          }
         }
       });
 
@@ -1101,6 +1189,7 @@
       });
     });
 
+    syncTheme();
     renderStateTabs();
     renderLocationSelect();
     loadLocationData(currentLoc);
