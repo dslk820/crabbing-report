@@ -60,7 +60,7 @@
   </style>
 </head>
 <body class="p-3 sm:p-6 mode-simple">
-  <div class="max-w-6xl mx-auto space-y-4">
+  <div class="max-w-[1440px] mx-auto space-y-4">
 
     <!-- Header Banner -->
     <div class="bg-gradient-to-r from-sky-900 to-sky-700 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -75,10 +75,10 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
         <div class="inline-flex bg-sky-950/50 p-1 rounded-full border border-white/15" id="modeSwitcher">
-          <button data-mode="simple" class="mode-pill active text-xs font-bold px-3.5 py-1 rounded-full text-sky-100">
+          <button data-mode="simple" class="mode-pill active text-xs font-bold px-4 py-1.5 rounded-full text-sky-100">
             Simple
           </button>
-          <button data-mode="pro" class="mode-pill text-xs font-bold px-3.5 py-1 rounded-full text-sky-100">
+          <button data-mode="pro" class="mode-pill text-xs font-bold px-4 py-1.5 rounded-full text-sky-100">
             Pro
           </button>
         </div>
@@ -266,16 +266,15 @@
             <p class="text-xs text-slate-500">All 24 hours are scored. Tide phases show <span class="font-semibold text-sky-700">Low Slack</span>, <span class="font-semibold text-emerald-700">↑ Rising</span>, <span class="font-semibold text-indigo-700">High Slack</span>, and <span class="font-semibold text-slate-600">↓ Falling</span>.</p>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto -mx-2 px-2">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th class="py-2.5 pr-3 pl-2">Hour</th>
-                  <th class="py-2.5 px-3">Tide &amp; Phase</th>
-                  <th class="py-2.5 px-3">Weather</th>
-                  <th class="py-2.5 px-3">Surf &amp; Power</th>
-                  <th class="py-2.5 px-3">Wind</th>
-                  <th class="py-2.5 pl-3">Score &amp; Rating</th>
+                  <th class="py-2.5 pr-2 pl-2 sticky left-0 bg-white z-10">Hour</th>
+                  <th class="py-2.5 px-2">Tide</th>
+                  <th class="py-2.5 px-2">Surf &amp; Wind</th>
+                  <th class="py-2.5 px-2 hidden sm:table-cell">Weather</th>
+                  <th class="py-2.5 pl-2 pr-2 text-right sm:text-left">Score</th>
                 </tr>
               </thead>
               <tbody id="hourlyTableBody" class="divide-y divide-slate-100"></tbody>
@@ -356,7 +355,7 @@
     let currentState = 'CA';
     let currentLoc = REGIONS.CA.spots[4];
     let currentView = 'calendar';
-    let currentMode = 'simple';
+    let currentMode = localStorage.getItem('fishernomics_mode') || 'simple';
     let selectedDayIdx = 0;
     let forecastDays = [];
     let tideChartInstance = null;
@@ -474,7 +473,7 @@
     }
 
     function getDayScope(day) {
-      const dayHrs = day.hours.slice(6, 22); // 6 AM to 10 PM
+      const dayHrs = day.hours.slice(6, 22);
       const unsafeCount = dayHrs.filter(h => h.score < 40 || h.safetyReasons.length > 0).length;
       const toughCount = dayHrs.filter(h => h.score < 60).length;
 
@@ -517,7 +516,6 @@
       return { ranges, reasons: Array.from(reasonsSet).slice(0, 3) };
     }
 
-    // Tiered plain-English reasons matching Caution (Fishable) vs Tough (Difficult) vs Skip (Don't go)
     function getTieredReason(hrs, tierKey) {
       const hasLightning = hrs.some(h => h.weatherCode >= 95);
       const maxPower = Math.max(...hrs.map(h => h.powerKW));
@@ -680,7 +678,7 @@
     function renderStateTabs() {
       const container = document.getElementById('stateTabs');
       container.innerHTML = Object.entries(REGIONS).map(([code, region]) => `
-        <button data-state="${code}" class="state-pill ${code === currentState ? 'active' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'} text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full border border-slate-200">
+        <button data-state="${code}" class="state-pill ${code === currentState ? 'active' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'} text-xs sm:text-sm font-bold px-4 py-2 rounded-full border border-slate-200">
           ${region.name}
         </button>
       `).join('');
@@ -698,7 +696,7 @@
     function renderLocationTabs() {
       const container = document.getElementById('locationTabs');
       container.innerHTML = REGIONS[currentState].spots.map(loc => `
-        <button data-loc="${loc.id}" class="tab-pill ${loc.id === currentLoc.id ? 'active' : 'bg-white text-slate-700 hover:bg-slate-50'} text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200">
+        <button data-loc="${loc.id}" class="tab-pill ${loc.id === currentLoc.id ? 'active' : 'bg-white text-slate-700 hover:bg-slate-50'} text-xs font-semibold px-3.5 py-2 rounded-full border border-slate-200">
           ${loc.name}
         </button>
       `).join('');
@@ -729,7 +727,6 @@
 
       document.getElementById('simpleHeroScore').textContent = `${b.avgScore}/100`;
 
-      // Time-anchored main headline
       if (b.avgScore < 40) {
         document.getElementById('simpleHeroVerdict').textContent = `Skip ${selectedDayIdx === 0 ? 'today' : day.shortDay} — unsafe conditions`;
       } else {
@@ -740,7 +737,6 @@
       document.getElementById('simpleHeroWindow').textContent = b.windowText;
       document.getElementById('simpleHeroGear').textContent = cls.gear;
 
-      // Exact window time in labels + full-day peak note underneath
       const maxSwell = Math.max(...day.hours.map(h => h.swellFt));
       const maxWind = Math.max(...day.hours.map(h => h.windMph));
       const maxRain = Math.max(...day.hours.map(h => h.precipProb));
@@ -762,7 +758,6 @@
       if (p.isHeavyRain) alertHtml += `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">⚠️ Heavy Rain — slippery footing &amp; cold</span>`;
       document.getElementById('simpleHeroAlerts').innerHTML = alertHtml;
 
-      // 1. Automatic "Avoid These Hours" Callout
       const avoid = getAvoidRanges(day.hours);
       const avoidBanner = document.getElementById('simpleAvoidBanner');
       if (avoid.ranges.length > 0) {
@@ -773,7 +768,6 @@
         avoidBanner.classList.add('hidden');
       }
 
-      // 2. Morning / Afternoon / Evening Blocks WITH color-matched standing-out reason tags
       const blocks = [
         { name: 'Morning',   sub: '6 AM – 12 PM', hrs: day.hours.slice(6, 12) },
         { name: 'Afternoon', sub: '12 PM – 6 PM', hrs: day.hours.slice(12, 18) },
@@ -803,12 +797,10 @@
         `;
       }).join('');
 
-      // 3. Super-Simple 24-Hour Color Bar
       document.getElementById('simpleColorBar').innerHTML = day.hours.map(hr =>
         `<div class="mini-bar-hour" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.label}"></div>`
       ).join('');
 
-      // 4. Clean 7-Day Tap Strip with scope tag
       const grid = document.getElementById('simpleDayGrid');
       grid.innerHTML = forecastDays.map((d, idx) => {
         const db = d.bestBlock, dp = db.peakHour, dcls = classifyScore(db.avgScore);
@@ -908,7 +900,7 @@
     function renderDayPills() {
       const container = document.getElementById('dayPills');
       container.innerHTML = forecastDays.map((day, idx) => `
-        <button data-day="${idx}" class="text-xs font-semibold px-3 py-1.5 rounded-full border transition ${idx === selectedDayIdx ? 'bg-sky-900 text-white border-sky-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+        <button data-day="${idx}" class="text-xs font-semibold px-3.5 py-2 rounded-full border transition ${idx === selectedDayIdx ? 'bg-sky-900 text-white border-sky-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
           ${idx === 0 ? 'Today • ' : ''}${day.shortDay} ${day.date.getDate()}
         </button>
       `).join('');
@@ -993,29 +985,42 @@
         `;
       }).join('');
 
-      document.getElementById('hourlyTableBody').innerHTML = day.hours.map(hr => `
-        <tr class="${hr.phase.rowClass || 'hover:bg-slate-50'}">
-          <td class="py-2.5 pr-3 pl-2 font-semibold text-slate-900 whitespace-nowrap">${formatHourLabel(hr.h)}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap">
-            <span class="text-slate-800 font-medium mr-1.5">${hr.tide.toFixed(1)} ft</span>
-            <span class="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded ${hr.phase.badge}">${hr.phase.label}</span>
-          </td>
-          <td class="py-2.5 px-3 whitespace-nowrap text-slate-700">
-            <span>${hr.wInfo.icon} ${hr.tempF}°F</span>
-            <span class="text-[11px] text-slate-500 ml-1">${hr.precipProb}%</span>
-            ${hr.isHeavyRain ? `<span class="ml-1 inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Caution</span>` : ''}
-          </td>
-          <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">
-            ${hr.swellFt} ft @ ${hr.periodSec}s ${hr.swellDir} <span class="text-[11px] text-slate-500 ml-1">(${hr.powerKW} kW/m)</span>
-          </td>
-          <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${hr.windMph} mph ${hr.windDir}</td>
-          <td class="py-2.5 pl-3 whitespace-nowrap">
-            <span class="font-bold text-slate-900 mr-1">${hr.score}</span>
-            <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-${hr.key}">${hr.label}</span>
-            ${hr.safetyReasons.length ? `<div class="text-[9px] font-bold text-red-700 mt-0.5">⚠️ ${hr.safetyReasons.join(', ')}</div>` : ''}
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('hourlyTableBody').innerHTML = day.hours.map(hr => {
+        const stickyBg = hr.phase.key === 'LOW_SLACK'
+          ? 'bg-sky-50'
+          : hr.phase.key === 'HIGH_SLACK'
+            ? 'bg-indigo-50'
+            : 'bg-white';
+
+        return `
+          <tr class="${hr.phase.rowClass || 'hover:bg-slate-50'}">
+            <td class="py-2.5 pr-2 pl-2 font-semibold text-slate-900 whitespace-nowrap sticky left-0 ${stickyBg} z-10">
+              ${formatHourLabel(hr.h)}
+            </td>
+            <td class="py-2.5 px-2 whitespace-nowrap">
+              <div class="text-slate-800 font-medium">${hr.tide.toFixed(1)} ft</div>
+              <span class="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded ${hr.phase.badge}">${hr.phase.label}</span>
+            </td>
+            <td class="py-2.5 px-2 text-slate-700 whitespace-nowrap">
+              <div>${hr.swellFt} ft @ ${hr.periodSec}s <span class="text-[10px] text-slate-500">(${hr.powerKW} kW/m)</span></div>
+              <div class="text-[11px] text-slate-500">
+                ${hr.windMph} mph ${hr.windDir}
+                <span class="sm:hidden"> • ${hr.wInfo.icon} ${hr.tempF}°F</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 whitespace-nowrap text-slate-700 hidden sm:table-cell">
+              <span>${hr.wInfo.icon} ${hr.tempF}°F</span>
+              <span class="text-[11px] text-slate-500 ml-1">${hr.precipProb}%</span>
+              ${hr.isHeavyRain ? `<span class="ml-1 inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Caution</span>` : ''}
+            </td>
+            <td class="py-2.5 pl-2 pr-2 whitespace-nowrap text-right sm:text-left">
+              <div class="font-bold text-slate-900">${hr.score}</div>
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full badge-${hr.key}">${hr.label}</span>
+              ${hr.safetyReasons.length ? `<div class="text-[9px] font-bold text-red-700 mt-0.5">⚠️ ${hr.safetyReasons.join(', ')}</div>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function syncViewToggle() {
@@ -1047,6 +1052,7 @@
     document.querySelectorAll('#modeSwitcher .mode-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         currentMode = btn.dataset.mode;
+        localStorage.setItem('fishernomics_mode', currentMode);
         syncModeToggle();
         if (currentMode === 'pro' && currentView === 'chart') renderCharts();
       });
