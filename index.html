@@ -151,19 +151,22 @@
           </div>
         </div>
 
-        <!-- Plain-English 3-Item Breakdown (Best Window) -->
+        <!-- Plain-English 3-Item Breakdown (Exact Best Window + Full-Day Peak) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
           <div class="bg-slate-50 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-500">Waves (Best Window)</div>
+            <div id="simpleWavesLabel" class="text-[11px] font-semibold text-slate-500">Waves</div>
             <div id="simpleWavesText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+            <div id="simpleWavesNote" class="text-[11px] text-slate-500 mt-0.5"></div>
           </div>
           <div class="bg-slate-50 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-500">Wind (Best Window)</div>
+            <div id="simpleWindLabel" class="text-[11px] font-semibold text-slate-500">Wind</div>
             <div id="simpleWindText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+            <div id="simpleWindNote" class="text-[11px] text-slate-500 mt-0.5"></div>
           </div>
           <div class="bg-slate-50 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-500">Weather</div>
+            <div id="simpleWeatherLabel" class="text-[11px] font-semibold text-slate-500">Weather</div>
             <div id="simpleWeatherText" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+            <div id="simpleWeatherNote" class="text-[11px] text-slate-500 mt-0.5"></div>
           </div>
         </div>
       </div>
@@ -461,7 +464,6 @@
       };
     }
 
-    // Group consecutive unsafe hours (score < 40 or safety override) into readable ranges
     function getAvoidRanges(hours) {
       const ranges = [];
       let start = null;
@@ -484,6 +486,29 @@
       if (start !== null) ranges.push(`${formatHourLabel(start)} – 12 AM`);
 
       return { ranges, reasons: Array.from(reasonsSet).slice(0, 3) };
+    }
+
+    // Plain-English top reason(s) for Caution / Tough / Skip time-of-day blocks
+    function getBlockCautionReason(hrs) {
+      const reasons = [];
+      const hasLightning = hrs.some(h => h.weatherCode >= 95);
+      const maxPower = Math.max(...hrs.map(h => h.powerKW));
+      const maxSwell = Math.max(...hrs.map(h => h.swellFt));
+      const maxWind = Math.max(...hrs.map(h => h.windMph));
+      const maxPeriod = Math.max(...hrs.map(h => h.periodSec));
+      const hasOnshore = hrs.some(h => h.windFeel.short === 'Onshore' && h.windMph >= 12);
+      const hasHeavyRain = hrs.some(h => h.isHeavyRain);
+
+      if (hasLightning) reasons.push('Lightning');
+      if (maxPower >= 65) reasons.push('Heavy surge');
+      else if (maxSwell >= 5.5) reasons.push('Big surf');
+      else if (maxPeriod >= 14) reasons.push('Strong pull');
+
+      if (maxWind >= 20) reasons.push(hasOnshore ? 'Gusty onshore' : 'High wind');
+      else if (maxWind >= 13) reasons.push(hasOnshore ? 'Breezy onshore' : 'Breezy');
+
+      if (hasHeavyRain) reasons.push('Heavy rain');
+      return reasons.slice(0, 2).join(' & ');
     }
 
     function buildFallbackData(loc) {
@@ -660,9 +685,22 @@
       document.getElementById('simpleHeroWindow').textContent = b.windowText;
       document.getElementById('simpleHeroGear').textContent = cls.gear;
 
+      // Exact window time in labels + full-day peak note underneath
+      const maxSwell = Math.max(...day.hours.map(h => h.swellFt));
+      const maxWind = Math.max(...day.hours.map(h => h.windMph));
+      const maxRain = Math.max(...day.hours.map(h => h.precipProb));
+
+      document.getElementById('simpleWavesLabel').textContent = `Waves (${b.windowText})`;
       document.getElementById('simpleWavesText').textContent = `${p.swellFt} ft (${p.swellFt <= 3.5 ? 'Calm' : p.swellFt <= 6 ? 'Moderate' : 'Big'})`;
+      document.getElementById('simpleWavesNote').textContent = maxSwell >= p.swellFt + 0.8 ? `Builds to ${maxSwell.toFixed(1)} ft peak today` : 'Steady all day';
+
+      document.getElementById('simpleWindLabel').textContent = `Wind (${b.windowText})`;
       document.getElementById('simpleWindText').innerHTML = `${p.windMph} mph <span class="${p.windFeel.color}">${p.windFeel.label}</span>`;
+      document.getElementById('simpleWindNote').textContent = maxWind >= p.windMph + 4 ? `Up to ${maxWind} mph later today` : 'Steady breeze all day';
+
+      document.getElementById('simpleWeatherLabel').textContent = `Weather (${b.windowText})`;
       document.getElementById('simpleWeatherText').textContent = `${p.wInfo.icon} ${p.tempF}°F • ${p.precipProb}% rain`;
+      document.getElementById('simpleWeatherNote').textContent = maxRain >= p.precipProb + 15 ? `Up to ${maxRain}% rain later today` : 'Similar conditions all day';
 
       let alertHtml = '';
       if (p.safetyReasons.length) alertHtml += `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-800">⚠️ Safety Alert: ${p.safetyReasons.join(', ')}</span>`;
@@ -680,7 +718,7 @@
         avoidBanner.classList.add('hidden');
       }
 
-      // 2. Morning / Afternoon / Evening Blocks
+      // 2. Morning / Afternoon / Evening Blocks WITH plain-English Caution / Tough reasons
       const blocks = [
         { name: 'Morning',   sub: '6 AM – 12 PM', hrs: day.hours.slice(6, 12) },
         { name: 'Afternoon', sub: '12 PM – 6 PM', hrs: day.hours.slice(12, 18) },
@@ -690,15 +728,17 @@
       document.getElementById('simpleTimeOfDayGrid').innerHTML = blocks.map(blk => {
         const avg = Math.round(blk.hrs.reduce((sum, x) => sum + x.score, 0) / blk.hrs.length);
         const minHr = Math.min(...blk.hrs.map(x => x.score));
-        // If any hour in the block is unsafe (<40), flag it honestly as Skip
         const bCls = minHr < 40 ? classifyScore(minHr) : classifyScore(avg);
+        const showReason = bCls.key === 'FISHABLE' || bCls.key === 'DIFFICULT' || bCls.key === 'DONTGO';
+        const reason = showReason ? getBlockCautionReason(blk.hrs) : '';
         return `
-          <div class="rounded-xl p-3 border border-slate-200 bg-white flex items-center justify-between gap-2">
+          <div class="rounded-xl p-3 border border-slate-200 bg-white flex items-start justify-between gap-2">
             <div>
               <div class="text-xs font-bold text-slate-900">${blk.name}</div>
               <div class="text-[10px] text-slate-500">${blk.sub}</div>
+              ${reason ? `<div class="text-[11px] font-medium text-slate-600 mt-1">${reason}</div>` : ''}
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full badge-${bCls.key}">
                 <span class="w-1.5 h-1.5 rounded-full" style="background:${bCls.colorHex};"></span>
                 ${bCls.simpleLabel} (${bCls.label})
