@@ -15,7 +15,7 @@
     .state-pill, .view-pill, .mode-pill { transition: all 0.15s ease; }
     .state-pill.active { background-color: #0f172a; color: #ffffff; border-color: #0f172a; }
     .view-pill.active { background-color: #0c4a6e; color: #ffffff; }
-    .mode-pill.active { background-color: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .mode-pill.active { background-color: #0284c7; color: #ffffff; box-shadow: 0 1px 2px rgba(2, 132, 199, 0.25); }
 
     .mini-bar-track {
       position: relative;
@@ -26,6 +26,7 @@
       display: flex;
     }
     .mini-bar-hour { flex: 1; height: 100%; position: relative; }
+    .mini-bar-hour.is-past { opacity: 0.3; }
     .slack-tick-low {
       position: absolute;
       top: 0; bottom: 0; width: 2px;
@@ -56,7 +57,6 @@
     body.mode-simple .details-only { display: none !important; }
     body.mode-details .simple-only { display: none !important; }
 
-    /* Hide scrollbar cleanly on mobile 7-day strip */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -64,11 +64,10 @@
 <body class="p-2 sm:p-5 mode-simple">
   <div class="max-w-[1440px] mx-auto space-y-3">
 
-    <!-- COMPACT TOP CONTROL BAR (No bulky title/descriptions) -->
+    <!-- COMPACT TOP CONTROL BAR -->
     <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-2">
-      <!-- Row 1: State Pills + Mode Toggle + Live Dot -->
+      <!-- Row 1: Simple/Details (Top Left, Blue Active) + State Pills + Live Dot -->
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5" id="stateTabs"></div>
         <div class="flex items-center gap-2 shrink-0">
           <div class="inline-flex bg-slate-100 p-0.5 rounded-full border border-slate-200" id="modeSwitcher">
             <button data-mode="simple" class="mode-pill active text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full text-slate-600">
@@ -82,6 +81,8 @@
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           </span>
         </div>
+
+        <div class="flex items-center gap-1.5" id="stateTabs"></div>
       </div>
 
       <!-- Row 2: Beach Dropdown + (Details View Switcher) -->
@@ -105,14 +106,13 @@
     <!-- SIMPLE MODE (BEGINNERS)  -->
     <!-- ======================== -->
     <div id="simpleContainer" class="simple-only space-y-3">
-      <!-- 1. 7-Day Tap Strip FIRST (Immediately visible without scrolling) -->
+      <!-- 1. 7-Day Tap Strip FIRST -->
       <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
         <div id="simpleDayGrid" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible"></div>
       </div>
 
       <!-- 2. Selected Day Daily Detail Card -->
       <div id="simpleHeroCard" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-        <!-- Top Row: Day, Time-Anchored Verdict & Gear -->
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div class="space-y-1">
             <div id="simpleHeroDateLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Today</div>
@@ -128,7 +128,7 @@
 
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex sm:flex-col justify-between gap-3 sm:min-w-[195px]">
             <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Best Window</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Best Upcoming Window</div>
               <div id="simpleHeroWindow" class="text-sm sm:text-base font-bold text-slate-900">—</div>
             </div>
             <div class="sm:pt-2 sm:border-t sm:border-slate-200 text-right sm:text-left">
@@ -138,19 +138,16 @@
           </div>
         </div>
 
-        <!-- Automatic "Avoid These Hours" Callout -->
         <div id="simpleAvoidBanner" class="hidden rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-900 font-medium flex items-start gap-2">
           <span class="text-sm leading-none mt-0.5">⚠️</span>
           <div id="simpleAvoidText">—</div>
         </div>
 
-        <!-- Time-of-Day Breakdown: Morning / Afternoon / Evening -->
         <div class="space-y-1.5">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Time-of-Day Outlook</div>
           <div id="simpleTimeOfDayGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- Super-Simple 24-Hour Color Bar -->
         <div class="space-y-1 pt-0.5">
           <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500">
             <span>24-Hour Safety Strip</span>
@@ -162,7 +159,6 @@
           </div>
         </div>
 
-        <!-- Plain-English 3-Item Breakdown (Exact Best Window + Full-Day Peak) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
           <div class="bg-slate-50 rounded-xl p-2.5">
             <div id="simpleWavesLabel" class="text-[10px] font-semibold text-slate-500">Waves</div>
@@ -189,7 +185,7 @@
     <div id="detailsContainer" class="details-only space-y-3">
       <div id="bestWindowCard" class="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="space-y-0.5">
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Best Window This Week</div>
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Best Upcoming Window This Week</div>
           <div id="bestWindowTitle" class="text-sm sm:text-base font-bold text-slate-900">—</div>
           <div id="bestWindowDesc" class="text-xs text-slate-600">—</div>
           <div id="bestWindowAlerts" class="flex flex-wrap gap-1.5 pt-0.5"></div>
@@ -211,7 +207,7 @@
         </div>
       </div>
 
-      <!-- DETAILS VIEW 2: HOURLY CHART & 24-HOUR TABLE -->
+      <!-- DETAILS VIEW 2: HOURLY TABLE & CHARTS -->
       <div id="chartView" class="hidden space-y-4">
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="dayPills"></div>
 
@@ -295,10 +291,15 @@
           { id: 'humboldt',    name: 'Humboldt / Eureka',           station: '9418767', lat: 40.7667, lon: -124.2167, facingDeg: 290 },
           { id: 'fortbragg',   name: 'Fort Bragg',                  station: '9416841', lat: 38.9133, lon: -123.7083, facingDeg: 280 },
           { id: 'bodega',      name: 'Bodega Bay',                  station: '9415020', lat: 37.9961, lon: -122.9769, facingDeg: 265 },
-          { id: 'sf',          name: 'San Francisco / Ocean Beach', station: '9414290', lat: 37.7599, lon: -122.5107, facingDeg: 270 },
+          { id: 'dillon',      name: 'Dillon Beach / Tomales Bay',  station: '9415020', lat: 38.2500, lon: -122.9667, facingDeg: 260 },
+          { id: 'sf-baker',    name: 'SF: Baker Beach / China Beach', station: '9414290', lat: 37.7936, lon: -122.4836, facingDeg: 310 },
+          { id: 'sf-ocean',    name: 'SF: Ocean Beach / Fort Funston', station: '9414290', lat: 37.7599, lon: -122.5107, facingDeg: 270 },
+          { id: 'pacifica',    name: 'Pacifica / Linda Mar',        station: '9414290', lat: 37.5988, lon: -122.5015, facingDeg: 280 },
           { id: 'hmb',         name: 'Half Moon Bay',               station: '9414131', lat: 37.4981, lon: -122.4942, facingDeg: 255 },
           { id: 'santacruz',   name: 'Santa Cruz',                  station: '9413745', lat: 36.9617, lon: -122.0208, facingDeg: 205 },
+          { id: 'mosslanding', name: 'Moss Landing / Salinas River', station: '9413450', lat: 36.8044, lon: -121.7870, facingDeg: 265 },
           { id: 'monterey',    name: 'Monterey',                    station: '9413450', lat: 36.6050, lon: -121.8883, facingDeg: 325 },
+          { id: 'morrobay',    name: 'Morro Bay',                   station: '9412110', lat: 35.3688, lon: -120.8602, facingDeg: 270 },
           { id: 'portsanluis', name: 'Port San Luis',               station: '9412110', lat: 35.1683, lon: -120.7533, facingDeg: 200 }
         ]
       },
@@ -324,7 +325,7 @@
     };
 
     let currentState = 'CA';
-    let currentLoc = REGIONS.CA.spots[4];
+    let currentLoc = REGIONS.CA.spots[6]; // Default: SF Ocean Beach / Fort Funston
     let currentView = 'calendar';
     let currentMode = localStorage.getItem('fishernomics_mode') === 'details' ? 'details' : 'simple';
     let selectedDayIdx = 0;
@@ -428,9 +429,24 @@
       return { ...classifyScore(total), safetyReasons, isHeavyRain };
     }
 
-    function findBestBlock(hours) {
-      let bestStart = 0, bestEnd = 0, bestAvg = -1;
-      for (let h = 0; h < 21; h++) {
+    function findBestBlock(hours, isToday = false) {
+      const nowH = isToday ? new Date().getHours() : 0;
+      const startMin = isToday ? Math.min(nowH, 23) : 0;
+
+      // If late at night today (< 4 hours remaining), mark day passed
+      if (isToday && startMin > 20) {
+        const lastHr = hours[Math.min(startMin, 23)];
+        return {
+          startH: startMin, endH: 23,
+          windowText: 'Done for today',
+          avgScore: lastHr.score,
+          peakHour: lastHr,
+          passed: true
+        };
+      }
+
+      let bestStart = startMin, bestEnd = startMin + 3, bestAvg = -1;
+      for (let h = startMin; h < 21; h++) {
         const avg = (hours[h].score + hours[h+1].score + hours[h+2].score + hours[h+3].score) / 4;
         if (avg > bestAvg) { bestAvg = avg; bestStart = h; bestEnd = h + 3; }
       }
@@ -439,11 +455,15 @@
         startH: bestStart, endH: bestEnd,
         windowText: `${formatHourLabel(bestStart)} – ${formatHourLabel(bestEnd + 1)}`,
         avgScore: Math.round(bestAvg),
-        peakHour
+        peakHour,
+        passed: false
       };
     }
 
     function getDayScope(day) {
+      if (day.bestBlock.passed) {
+        return { tag: 'Check tomorrow', sub: 'Daylight windows for today have passed.', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+      }
       const dayHrs = day.hours.slice(6, 22);
       const unsafeCount = dayHrs.filter(h => h.score < 40 || h.safetyReasons.length > 0).length;
       const toughCount = dayHrs.filter(h => h.score < 60).length;
@@ -463,12 +483,13 @@
       return { tag: 'All day', sub: 'Steady throughout the daytime.', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
     }
 
-    function getAvoidRanges(hours) {
+    function getAvoidRanges(hours, isToday = false) {
+      const startFrom = isToday ? new Date().getHours() : 0;
       const ranges = [];
       let start = null;
       const reasonsSet = new Set();
 
-      for (let h = 0; h < 24; h++) {
+      for (let h = startFrom; h < 24; h++) {
         const hr = hours[h];
         const isBad = hr.score < 40 || hr.safetyReasons.length > 0;
         if (isBad) {
@@ -562,7 +583,7 @@
           date: d,
           label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
           shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
-          dayLows, dayHighs, hours, bestBlock: findBestBlock(hours)
+          dayLows, dayHighs, hours, bestBlock: findBestBlock(hours, i === 0)
         });
       }
       return days;
@@ -632,7 +653,7 @@
             date: d,
             label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
             shortDay: d.toLocaleDateString('en-US', { weekday: 'short' }),
-            dayLows, dayHighs, hours, bestBlock: findBestBlock(hours)
+            dayLows, dayHighs, hours, bestBlock: findBestBlock(hours, i === 0)
           });
         }
         forecastDays = days;
@@ -649,7 +670,7 @@
     function renderStateTabs() {
       const container = document.getElementById('stateTabs');
       container.innerHTML = Object.entries(REGIONS).map(([code, region]) => `
-        <button data-state="${code}" class="state-pill ${code === currentState ? 'active' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'} text-xs font-bold px-3.5 py-1.5 rounded-full border border-slate-200">
+        <button data-state="${code}" class="state-pill ${code === currentState ? 'active' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'} text-xs font-bold px-3 py-1 rounded-full border border-slate-200">
           ${region.name}
         </button>
       `).join('');
@@ -682,8 +703,9 @@
     function renderSimpleMode() {
       const day = forecastDays[selectedDayIdx];
       if (!day) return;
+      const isToday = selectedDayIdx === 0;
+      const nowH = new Date().getHours();
 
-      // 1. Render 7-Day Tap Strip FIRST (horizontal scroll on mobile, 7 cols on desktop)
       const grid = document.getElementById('simpleDayGrid');
       grid.innerHTML = forecastDays.map((d, idx) => {
         const db = d.bestBlock, dp = db.peakHour, dcls = classifyScore(db.avgScore);
@@ -696,7 +718,7 @@
               <span class="text-xs">${dp.wInfo.icon}</span>
             </div>
             <div class="mt-1.5">
-              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full badge-${dcls.key}">${dcls.label}</span>
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${db.passed ? 'bg-slate-100 text-slate-500' : `badge-${dcls.key}`}">${db.passed ? 'Passed' : dcls.label}</span>
             </div>
             <div class="text-[10px] font-semibold text-slate-600 mt-1 truncate">${dscope.tag}</div>
           </button>
@@ -710,52 +732,57 @@
         });
       });
 
-      // 2. Render Selected Day Detail Card BELOW
       const b = day.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
       const scope = getDayScope(day);
 
-      document.getElementById('simpleHeroDateLabel').textContent = `${selectedDayIdx === 0 ? 'Today • ' : ''}${day.label}`;
+      document.getElementById('simpleHeroDateLabel').textContent = `${isToday ? 'Today • ' : ''}${day.label}`;
       const badgeEl = document.getElementById('simpleHeroBadge');
-      badgeEl.textContent = cls.label;
-      badgeEl.className = `inline-flex text-sm font-black px-3 py-0.5 rounded-full badge-${cls.key}`;
+      badgeEl.textContent = b.passed ? 'Done for today' : cls.label;
+      badgeEl.className = `inline-flex text-sm font-black px-3 py-0.5 rounded-full ${b.passed ? 'bg-slate-100 text-slate-600' : `badge-${cls.key}`}`;
 
       const scopeEl = document.getElementById('simpleHeroScope');
       scopeEl.textContent = scope.tag;
       scopeEl.className = `inline-flex text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${scope.badgeClass}`;
 
-      document.getElementById('simpleHeroScore').textContent = `${b.avgScore}/100`;
-      document.getElementById('simpleHeroVerdict').textContent = b.avgScore < 40
-        ? `Skip ${selectedDayIdx === 0 ? 'today' : day.shortDay} — unsafe conditions`
-        : `${cls.label} from ${b.windowText}`;
-      document.getElementById('simpleHeroSubVerdict').textContent = `${cls.verdict} ${scope.sub}`;
+      document.getElementById('simpleHeroScore').textContent = b.passed ? '' : `${b.avgScore}/100`;
+      if (b.passed) {
+        document.getElementById('simpleHeroVerdict').textContent = 'Today\'s fishing windows have passed';
+        document.getElementById('simpleHeroSubVerdict').textContent = 'Tap tomorrow in the strip above to plan your next trip.';
+      } else if (b.avgScore < 40) {
+        document.getElementById('simpleHeroVerdict').textContent = `Skip ${isToday ? 'today' : day.shortDay} — unsafe conditions`;
+        document.getElementById('simpleHeroSubVerdict').textContent = `${cls.verdict} ${scope.sub}`;
+      } else {
+        document.getElementById('simpleHeroVerdict').textContent = `${cls.label} from ${b.windowText}`;
+        document.getElementById('simpleHeroSubVerdict').textContent = `${cls.verdict} ${scope.sub}`;
+      }
 
       document.getElementById('simpleHeroWindow').textContent = b.windowText;
-      document.getElementById('simpleHeroGear').textContent = cls.gear;
+      document.getElementById('simpleHeroGear').textContent = b.passed ? '—' : cls.gear;
 
       const maxSwell = Math.max(...day.hours.map(h => h.swellFt));
       const maxWind = Math.max(...day.hours.map(h => h.windMph));
       const maxRain = Math.max(...day.hours.map(h => h.precipProb));
 
-      document.getElementById('simpleWavesLabel').textContent = `Waves (${b.windowText})`;
+      document.getElementById('simpleWavesLabel').textContent = b.passed ? 'Waves (Now)' : `Waves (${b.windowText})`;
       document.getElementById('simpleWavesText').textContent = `${p.swellFt} ft (${p.swellFt <= 3.5 ? 'Calm' : p.swellFt <= 6 ? 'Moderate' : 'Big'})`;
-      document.getElementById('simpleWavesNote').textContent = maxSwell >= p.swellFt + 0.8 ? `Builds to ${maxSwell.toFixed(1)} ft peak today` : 'Steady all day';
+      document.getElementById('simpleWavesNote').textContent = maxSwell >= p.swellFt + 0.8 ? `Builds to ${maxSwell.toFixed(1)} ft peak` : 'Steady all day';
 
-      document.getElementById('simpleWindLabel').textContent = `Wind (${b.windowText})`;
+      document.getElementById('simpleWindLabel').textContent = b.passed ? 'Wind (Now)' : `Wind (${b.windowText})`;
       document.getElementById('simpleWindText').innerHTML = `${p.windMph} mph <span class="${p.windFeel.color}">${p.windFeel.label}</span>`;
-      document.getElementById('simpleWindNote').textContent = maxWind >= p.windMph + 4 ? `Up to ${maxWind} mph later today` : 'Steady breeze all day';
+      document.getElementById('simpleWindNote').textContent = maxWind >= p.windMph + 4 ? `Up to ${maxWind} mph peak` : 'Steady breeze all day';
 
-      document.getElementById('simpleWeatherLabel').textContent = `Weather (${b.windowText})`;
+      document.getElementById('simpleWeatherLabel').textContent = b.passed ? 'Weather (Now)' : `Weather (${b.windowText})`;
       document.getElementById('simpleWeatherText').textContent = `${p.wInfo.icon} ${p.tempF}°F • ${p.precipProb}% rain`;
-      document.getElementById('simpleWeatherNote').textContent = maxRain >= p.precipProb + 15 ? `Up to ${maxRain}% rain later today` : 'Similar conditions all day';
+      document.getElementById('simpleWeatherNote').textContent = maxRain >= p.precipProb + 15 ? `Up to ${maxRain}% rain peak` : 'Similar conditions all day';
 
       let alertHtml = '';
-      if (p.safetyReasons.length) alertHtml += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-800">⚠️ Safety: ${p.safetyReasons.join(', ')}</span>`;
-      if (p.isHeavyRain) alertHtml += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">⚠️ Heavy Rain — slippery &amp; cold</span>`;
+      if (!b.passed && p.safetyReasons.length) alertHtml += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-800">⚠️ Safety: ${p.safetyReasons.join(', ')}</span>`;
+      if (!b.passed && p.isHeavyRain) alertHtml += `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">⚠️ Heavy Rain — slippery &amp; cold</span>`;
       document.getElementById('simpleHeroAlerts').innerHTML = alertHtml;
 
-      const avoid = getAvoidRanges(day.hours);
+      const avoid = getAvoidRanges(day.hours, isToday);
       const avoidBanner = document.getElementById('simpleAvoidBanner');
-      if (avoid.ranges.length > 0) {
+      if (!b.passed && avoid.ranges.length > 0) {
         const reasonStr = avoid.reasons.length ? ` (${avoid.reasons.join(', ')})` : '';
         document.getElementById('simpleAvoidText').innerHTML = `<strong>Avoid:</strong> ${avoid.ranges.join(' and ')}${reasonStr}.`;
         avoidBanner.classList.remove('hidden');
@@ -764,42 +791,45 @@
       }
 
       const blocks = [
-        { name: 'Morning',   sub: '6 AM – 12 PM', hrs: day.hours.slice(6, 12) },
-        { name: 'Afternoon', sub: '12 PM – 6 PM', hrs: day.hours.slice(12, 18) },
-        { name: 'Evening',   sub: '6 PM – 10 PM', hrs: day.hours.slice(18, 22) }
+        { name: 'Morning',   sub: '6 AM – 12 PM', hrs: day.hours.slice(6, 12), endH: 12 },
+        { name: 'Afternoon', sub: '12 PM – 6 PM', hrs: day.hours.slice(12, 18), endH: 18 },
+        { name: 'Evening',   sub: '6 PM – 10 PM', hrs: day.hours.slice(18, 22), endH: 22 }
       ];
 
       document.getElementById('simpleTimeOfDayGrid').innerHTML = blocks.map(blk => {
+        const isBlockPast = isToday && nowH >= blk.endH;
         const avg = Math.round(blk.hrs.reduce((sum, x) => sum + x.score, 0) / blk.hrs.length);
         const minHr = Math.min(...blk.hrs.map(x => x.score));
         const bCls = minHr < 40 ? classifyScore(minHr) : classifyScore(avg);
-        const showReason = bCls.key === 'FISHABLE' || bCls.key === 'DIFFICULT' || bCls.key === 'DONTGO';
+        const showReason = !isBlockPast && (bCls.key === 'FISHABLE' || bCls.key === 'DIFFICULT' || bCls.key === 'DONTGO');
         const reason = showReason ? getTieredReason(blk.hrs, bCls.key) : '';
         return `
-          <div class="rounded-xl p-2.5 border border-slate-200 bg-white flex flex-col justify-between gap-1.5">
+          <div class="rounded-xl p-2.5 border border-slate-200 bg-white flex flex-col justify-between gap-1.5 ${isBlockPast ? 'opacity-50' : ''}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-slate-900">${blk.name}</div>
                 <div class="text-[10px] text-slate-500">${blk.sub}</div>
               </div>
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full badge-${bCls.key} shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full" style="background:${bCls.colorHex};"></span>
-                ${bCls.simpleLabel} (${bCls.label})
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${isBlockPast ? 'bg-slate-100 text-slate-500' : `badge-${bCls.key}`} shrink-0">
+                ${isBlockPast ? 'Passed' : `<span class="w-1.5 h-1.5 rounded-full" style="background:${bCls.colorHex};"></span>${bCls.simpleLabel} (${bCls.label})`}
               </span>
             </div>
-            ${reason ? `<div class="text-[10px] font-bold px-2 py-0.5 rounded-md reason-${bCls.key}">${reason}</div>` : `<div class="text-[10px] font-semibold text-emerald-700">Calm &amp; manageable</div>`}
+            ${isBlockPast ? `<div class="text-[10px] text-slate-400">Earlier today</div>` : reason ? `<div class="text-[10px] font-bold px-2 py-0.5 rounded-md reason-${bCls.key}">${reason}</div>` : `<div class="text-[10px] font-semibold text-emerald-700">Calm &amp; manageable</div>`}
           </div>
         `;
       }).join('');
 
-      document.getElementById('simpleColorBar').innerHTML = day.hours.map(hr =>
-        `<div class="mini-bar-hour" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.label}"></div>`
-      ).join('');
+      document.getElementById('simpleColorBar').innerHTML = day.hours.map(hr => {
+        const isPast = isToday && hr.h < nowH;
+        return `<div class="mini-bar-hour ${isPast ? 'is-past' : ''}" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${isPast ? 'Passed' : hr.label}"></div>`;
+      }).join('');
     }
 
     function renderBestWindowBanner() {
       if (!forecastDays.length) return;
-      const bestDay = [...forecastDays].sort((a, b) => b.bestBlock.avgScore - a.bestBlock.avgScore)[0];
+      const upcoming = forecastDays.filter(d => !d.bestBlock.passed);
+      const pool = upcoming.length ? upcoming : forecastDays;
+      const bestDay = [...pool].sort((a, b) => b.bestBlock.avgScore - a.bestBlock.avgScore)[0];
       const b = bestDay.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
 
       document.getElementById('bestWindowTitle').textContent = `${bestDay.label} • ${b.windowText} (${p.phase.label})`;
@@ -819,6 +849,7 @@
     function renderCalendar() {
       document.getElementById('calendarTitle').textContent = `7-Day Calendar — ${currentLoc.name}`;
       const grid = document.getElementById('calendarGrid');
+      const nowH = new Date().getHours();
 
       grid.innerHTML = forecastDays.map((day, idx) => {
         const b = day.bestBlock, p = b.peakHour, cls = classifyScore(b.avgScore);
@@ -826,7 +857,8 @@
         const hasSafetyAlert = day.hours.some(h => h.safetyReasons.length > 0);
         const barHtml = day.hours.map(hr => {
           const isLowTick = day.dayLows.some(l => Math.round(l.hour) === hr.h);
-          return `<div class="mini-bar-hour" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.score} (${hr.label})">${isLowTick ? '<div class="slack-tick-low"></div>' : ''}</div>`;
+          const isPast = idx === 0 && hr.h < nowH;
+          return `<div class="mini-bar-hour ${isPast ? 'is-past' : ''}" style="background:${hr.colorHex};" title="${formatHourLabel(hr.h)}: ${hr.score} (${hr.label})">${isLowTick ? '<div class="slack-tick-low"></div>' : ''}</div>`;
         }).join('');
 
         return `
@@ -842,10 +874,10 @@
             <div class="rounded-lg p-2 text-[11px] win-box-${cls.key} space-y-1 flex-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="font-semibold text-slate-900">${b.windowText}</span>
-                <span class="font-black text-slate-900">${b.avgScore}</span>
+                <span class="font-black text-slate-900">${b.passed ? '' : b.avgScore}</span>
               </div>
               <div class="flex flex-wrap items-center gap-1">
-                <span class="inline-block text-[9px] font-bold px-2 py-0.5 rounded-full badge-${cls.key}">${cls.label}</span>
+                <span class="inline-block text-[9px] font-bold px-2 py-0.5 rounded-full ${b.passed ? 'bg-slate-100 text-slate-500' : `badge-${cls.key}`}">${b.passed ? 'Passed' : cls.label}</span>
                 <span class="inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded ${p.phase.badge}">${p.phase.label}</span>
               </div>
               <div class="text-slate-600 leading-snug">
